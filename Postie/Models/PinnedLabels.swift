@@ -23,6 +23,23 @@ nonisolated struct PinnedLabels: RawRepresentable, Equatable, Sendable {
         return text
     }
 
+    /// Adds `name` at the end. Returns false, changing nothing, if a name that differs only by case is already pinned.
+    @discardableResult
+    mutating func pin(_ name: String) -> Bool {
+        guard !names.contains(where: { $0.caseInsensitiveCompare(name) == .orderedSame }) else { return false }
+        names.append(name)
+        return true
+    }
+
+    mutating func unpin(_ name: String) { names.removeAll { $0 == name } }
+
+    /// Puts `name` directly above `other`. Does nothing if either is not pinned.
+    mutating func move(_ name: String, before other: String) {
+        guard name != other, let from = names.firstIndex(of: name), names.contains(other) else { return }
+        names.remove(at: from)
+        names.insert(name, at: names.firstIndex(of: other)!)
+    }
+
     /// The label folders to show after the system folders.
     var mailboxes: [Mailbox] { names.map(Mailbox.label) }
 }
