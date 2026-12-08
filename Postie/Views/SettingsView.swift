@@ -4,6 +4,7 @@ enum SettingsKey {
     static let showsDockBadge = "showsDockBadge"
     static let messageTextSize = "messageTextSize"
     static let conversationListTextSize = "conversationListTextSize"
+    static let pinnedLabels = "pinnedLabels"
 }
 
 struct SettingsView: View {
