@@ -188,6 +188,7 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailLabelListing, GmailMutati
         guard mailbox != .outbox else { return GmailPage(conversations: [], nextPageToken: nil) }
         var query = [URLQueryItem(name: "maxResults", value: "25")]
         var terms: [String] = []
+        var labelName: String?
         switch mailbox {
         case .inbox: query.append(URLQueryItem(name: "labelIds", value: "INBOX"))
         case .drafts: query.append(URLQueryItem(name: "labelIds", value: "DRAFT"))
@@ -201,13 +202,23 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailLabelListing, GmailMutati
         case .label(let name):
             // An unknown label never widens a listing or search to the whole mailbox.
             guard let id = try await labelIDs()[name.lowercased()] else { return GmailPage(conversations: [], nextPageToken: nil) }
+            labelName = name.lowercased()
             query.append(URLQueryItem(name: "labelIds", value: id))
         case .outbox, nil: break
         }
         if let search { terms.append(search) }
         if !terms.isEmpty { query.append(URLQueryItem(name: "q", value: terms.joined(separator: " "))) }
         if let pageToken { query.append(URLQueryItem(name: "pageToken", value: pageToken)) }
-        let page: GmailThreadList = try await get(path: "threads", query: query)
+        let page: GmailThreadList
+        do { page = try await get(path: "threads", query: query) }
+        catch GmailError.http(let code) where labelName != nil && (code == 400 || code == 404) {
+            // The label may have been deleted or recreated since the map was loaded: look it up once more.
+            Log.api.notice("Label ID was rejected (HTTP \(code, privacy: .public)), reloading labels")
+            loadedLabels = nil
+            guard let name = labelName, try await labelIDs()[name] != nil else { return GmailPage(conversations: [], nextPageToken: nil) }
+            // Still present: the rejection was about something else.
+            throw GmailError.http(code)
+        }
         var seen: Set<String> = []
         let references = (page.threads ?? []).filter { seen.insert($0.id).inserted }
         let conversations = try await withThrowingTaskGroup(of: GmailConversation?.self) { group in
