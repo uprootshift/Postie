@@ -149,6 +149,9 @@
     "All Mail" : {
 
     },
+    "Always show message list and messages in light mode" : {
+
+    },
     "and %lld more" : {
       "comment" : "VoiceOver: the number of attachments besides the first one"
     },
