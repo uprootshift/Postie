@@ -48,6 +48,9 @@ struct GmailInboxView: View {
         NavigationSplitView {
             MailboxSidebar(selection: mailboxSelection, badges: hub.sidebarBadges)
                 .navigationSplitViewColumnWidth(min: 160, ideal: 180, max: 240)
+                // The sidebar's glass takes on the light columns beside it; a solid system background keeps it dark.
+                .scrollContentBackground(lightMessagePanels ? .hidden : .automatic)
+                .background(lightMessagePanels ? Color(nsColor: .windowBackgroundColor) : Color.clear)
         } content: {
             ConversationListView(model: model, listIsFocused: $listIsFocused)
                 .navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 440)
@@ -68,6 +71,9 @@ struct GmailInboxView: View {
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search")
         .searchFocused($searchIsFocused)
         .toolbar { MailToolbar(actions: actions) }
+        // The toolbar stays with the system (dark) over the light panels.
+        .toolbarColorScheme(lightMessagePanels ? .dark : nil, for: .windowToolbar)
+        .toolbarBackground(lightMessagePanels ? .visible : .automatic, for: .windowToolbar)
         .focusedSceneValue(\.mailActions, actions)
         .onChange(of: undoManager, initial: true) { model.undoManager = undoManager }
         // Each message gets its own window, so the mailbox stays usable while writing.

@@ -12,6 +12,9 @@ struct LightPanelAppearance: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // Parts of a column draw no background of their own (the list's status footer), so the dark
+            // window would show through. Declared inside the override so the colour resolves light.
+            .background(isOn ? Color(nsColor: .windowBackgroundColor) : Color.clear)
             .environment(\.colorScheme, isOn ? .light : systemScheme)
             .background(SplitItemAppearance(appearance: isOn ? NSAppearance(named: .aqua) : nil))
     }
