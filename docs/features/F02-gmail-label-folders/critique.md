@@ -1,3 +1,44 @@
+# Critique: F02 Gmail label folders in the sidebar (spec v0.3) — Round 3 — 2026-12-08
+
+**Score:** NOT READY
+**Summary:** v0.3 fixes every round-2 blocker in substance. The map now lives in `GmailAPI`, the batch carries the full map, unresolved requested labels get an empty snapshot, SPAM/TRASH are excluded, and `setPinnedLabels` cancels sync before it purges. One blocker is left, and the spec introduced it itself. Two of its own rules conflict: "purge unresolved label folders in `applySync`" and "snapshot the requested unresolved label as empty so `synchronize` ends". In `GmailCache.applySync`, `folders` is read from `folderState` *after* the snapshot rows are written (`GmailCache.swift:355`). So a literal build purges the row it just wrote, and AC3 loops forever again. The fix is one sentence. The remaining items are plumbing details that the builder would otherwise have to guess.
+
+### Round 2 issues resolved in v0.3
+- The map moved into `GmailAPI`. `threads` short-circuits unresolved labels for both listing and search (§4 "Label IDs").
+- The coordinator loads the full map when label folders are cached. `applySync` purges instead of recomputing. Relaunch case is AC9.
+- The requested unresolved label writes an empty snapshot. This is resolved in intent, but it now conflicts with the purge rule (see 🔴 below).
+- `belongs(to: .label)` excludes SPAM/TRASH, and the AC5 fixture covers a trashed thread.
+- `MailHub.setPinnedLabels` is the only writer, `hub` is passed to `GeneralSettings`, and the coordinator receives the pinned set. The last of these is underspecified (see 🟡).
+- AC7: sync is cancelled before the purge.
+- AC8: reload once on a 400/404. Partly resolved, because the ordering against the batch map is not stated (see 🟡).
+- §6 names `HubAPI` and `SyncTestAPI`.
+- AC3 empty-state text is defined, and `ConversationListView.swift` is in Impacted code.
+- Nits fixed: `MailCommands` added as a reader, case de-duplication, `rebuild` line 157, archive non-goal. Q1 stays open on purpose until the manual check.
+
+## Issues
+- 🔴 [§4 "Into sync" vs "Missing and stale labels", AC3] **The purge rule deletes the empty snapshot that is meant to end `synchronize`.** In the same batch, the requested label is unresolved, so it is missing from `batch.labelIDs`, and it is also in `batch.snapshots` as an empty page. `applySync` writes the snapshot's `folderState` row first (`GmailCache.swift:343–354`), then reads `folders` from `folderState` (line 355), which is where a builder will put "purge unresolved". The row is deleted in the same write, `cache.loadMailbox` returns nil, and `synchronize` (`GmailSync.swift:116`) repeats `perform` forever. Each pass calls `history`, so it hits the network in a tight loop. This is the round-2 bug back again. → Change §4 "Into sync" to: "In `applySync`, a `.label` folder that is missing from `batch.labelIDs` **and not in `batch.snapshots`** is purged (rows deleted in the same write). A folder snapshotted in this batch keeps its row, even when empty." Also add to "Missing and stale labels": "An unresolved requested label is re-snapshotted as empty on every `perform` (it is free: no request), so it is never purged while open." Extend the AC3 test so that it calls `refresh()` twice, and assert that it finishes both times.
+- 🟡 [§4 Label IDs, AC8 mid-session] **The order of map read, snapshots and the 400/404 reload is not stated, and AC8's THEN is not true for the mid-session case.** Take a map loaded earlier in the session that still holds the deleted label's ID. Then `rebuild` *does* send `threads?labelIds=<dead id>` (contrary to "no `threads` request"). `GmailAPI` reloads the map and returns an empty page. But if the coordinator read `api.labelIDs()` before snapshotting, the batch still has the label as resolved, so its rows are emptied, not removed. → State: "The coordinator reads `api.labelIDs()` for the batch **after** taking the snapshots, so a reload during snapshotting is reflected. A label that the reload found missing is dropped from `batch.snapshots`, so it is purged." Reword AC8: "the stale label is skipped (no `threads` request when the map is already current; at most one failed request plus one `labels.list` reload when it is not) and its cache rows are removed."
+- 🟡 [§4 Into sync] **What happens when `labels.list` fails is not specified.** The coordinator now calls `api.labelIDs()` before *every* batch whenever a label folder is cached. If that call throws (offline, 5xx, 429), the builder has two choices. Propagating the error means label support can fail an Inbox sync. Swallowing it and using an empty map purges every cached label folder, which is the round-2 bug again. → Add: "If `labelIDs()` throws, the sync fails with that error like any other request (no batch, no purge). An empty map is used only when the API does not conform to `GmailLabelListing`." Add one `SyncTestAPI` case: `labelIDs()` throws, then the label rows still exist and Inbox shows the error state, as for other request failures.
+- 🟡 [§4 Into sync, §6] **The coordinator's `api` is `any GmailSyncReading` (`GmailSync.swift:78`), which has no `labelIDs()`.** Also, `belongs(to:labelIDs:)` reuses the name `labelIDs`, which `GmailConversation` already uses for its own label set. So "member when `labelIDs.contains(id)`" can be read two ways. → Say: "The coordinator casts `api as? any GmailLabelListing` (like `GmailReaderStore.init` does for `GmailSearching`). Non-conformers get an empty map. `SyncTestAPI` conforms." Rename the parameter to `belongs(to:labelMap:)`, with the rule: "`.label(name)`: `labelMap[name.lowercased()].map { labelIDs.contains($0) } ?? false`, and `labelIDs` is disjoint from SPAM/TRASH."
+- 🟡 [§4 Pins] **"The pinned set is passed to `synchronize` by the reader" has no source and ripples through 16 call sites.** `GmailReaderStore` has no access to pins, and `synchronize(mailbox:)` is called 16 times across `Postie` and `Tests`. The "not pinned" filter in `rebuild` is also redundant: `setPinnedLabels` cancels sync and then purges, so an unpinned folder is no longer in `cachedMailboxes()` when the next sync starts. → Simplest: drop "or not pinned" from §4 "Missing and stale labels" and drop the pinned parameter. Rely on the cancel-then-purge in `setPinnedLabels`. If you keep it, state where the reader gets the set (for example, a `pinnedLabels` property that `MailHub` sets at session creation and in `setPinnedLabels`) and give the parameter a default so the existing call sites don't change.
+- 🟢 [§4 Impacted code] The sidebar's parent is `GmailInboxView.swift:48` (`MailboxSidebar(selection:badges:)`), and it is not listed. `SettingsView.swift:172` (the `#Preview` `GeneralSettings()`) also needs a hub. → Add `GmailInboxView.swift`, or have `MailboxSidebar` read `@AppStorage` itself (smaller diff, matching `ConversationListView.swift:6`). Mention the preview.
+- 🟢 [§4 Pins] `setPinnedLabels` needs two small hooks that don't exist yet. `GmailReaderStore.synchronizer` is private, so the reader needs a method that cancels it, and `GmailCacheSession` needs a `purge(mailbox:)` method. → Name both, so the builder doesn't reach into private state.
+
+## Questions for the author
+- Are you OK with dropping the "not pinned" filter from `rebuild` and relying on cancel-then-purge? It removes the pinned-set plumbing through the reader and coordinator.
+
+## Revision checklist
+- [ ] §4: exempt folders in `batch.snapshots` from the purge; re-snapshot the requested unresolved label on every `perform`; AC3 test refreshes twice
+- [ ] §4/AC8: read the batch map after the snapshots; drop labels the reload found missing; reword AC8's "no `threads` request"
+- [ ] §4: `labelIDs()` failure fails the sync (no purge); add the test case
+- [ ] §4: coordinator casts to `GmailLabelListing`; rename the `belongs` parameter to `labelMap` and spell out the rule
+- [ ] §4: drop the "not pinned" `rebuild` filter (or specify the reader's source and a default parameter)
+- [ ] Impacted code: `GmailInboxView.swift` or sidebar-local `@AppStorage`; the `SettingsView` preview; name the reader-cancel and cache-purge hooks
+
+---
+
+## Round 2 — 2026-12-08
+
 # Critique: F02 Gmail label folders in the sidebar (spec v0.2) — Round 2 — 2026-12-08
 
 **Score:** NOT READY

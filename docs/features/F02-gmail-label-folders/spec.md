@@ -1,10 +1,10 @@
 # F02: Gmail label folders in the sidebar
 
 - **Status:** IN-REVIEW
-- **Version:** v0.3
+- **Version:** v0.4
 - **Owner:** Adam Morris
 - **Branch:** feature/F02-gmail-label-folders
-- **Related:** fork-only (no upstream PR). Built on `dev`; independent of F01 (light message panels). Critique: `critique.md` (rounds 1 and 2).
+- **Related:** fork-only (no upstream PR). Built on `dev`; independent of F01 (light message panels). Critique: `critique.md` (rounds 1 to 3).
 
 ## 1. Problem and outcome
 - **User story:** As a Postie user who sorts mail into Gmail labels (Messages, Services, Community, Notes), I want those labels in the sidebar so that I can open each one and read the mail filed under it, across all my accounts.
@@ -46,7 +46,7 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 **F02-AC3: Account without the label (edge case)**
 - GIVEN account A has "Notes" and account B does not
 - WHEN the user selects "Notes"
-- THEN A's threads show, B makes no `threads` request for it, B shows no error and the load finishes, and a label no account has shows the placeholder "No conversations labelled <title>" with the label icon
+- THEN A's threads show, B makes no `threads` request for it, B shows no error, the load finishes on the first and on a second refresh, and a label no account has shows the placeholder "No conversations labelled <title>" with the label icon
 
 **F02-AC4: Choose and order labels**
 - GIVEN the accounts have user labels, including nested ones such as "Projects/Notes"
@@ -71,7 +71,7 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 **F02-AC8: A deleted label cannot break Inbox sync (edge case)**
 - GIVEN a cached label folder whose label was deleted in Gmail
 - WHEN the account's history expires and it rebuilds
-- THEN Inbox and the other folders still sync, the stale label is skipped (no `threads` request) and its cache rows are removed; the same holds when the label is deleted mid-session (a 400/404 reloads `labels.list` once, then it counts as missing)
+- THEN Inbox and the other folders still sync, the stale label is skipped (no `threads` request) and its cache rows are removed; if it is deleted mid-session with a stale map, at most one failed `threads` request and one `labels.list` reload happen, then it counts as missing and is purged
 
 **F02-AC9: Relaunch sync keeps label folders (edge case)**
 - GIVEN Inbox and "Notes" are cached from an earlier session and the label map is not loaded yet
@@ -82,11 +82,11 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 - **`Mailbox` shape (decided):** `Mailbox` (`Postie/Models/MailModels.swift:3`) gains `case label(String)` (the full Gmail label name). It drops synthesized `String`/`CaseIterable` and hand-writes `rawValue` and `init?(rawValue:)`: system folders keep today's strings so cached rows load, labels use `label:<name>`. `static let system: [Mailbox]` replaces `allCases` at `MailComponents.swift:139`, `MailCommands.swift:69`, `Tests/GmailAPITests.swift:23`, `Tests/GmailUnreadCountTests.swift:73`. `title` and `symbol` are hand-written switches; `id`, `Hashable`, `Sendable` stay. Other `rawValue` and `Mailbox(rawValue:)` users: `GmailCache.swift:325,356`, `GmailSync.swift:165`, `Tests/GmailSyncTests.swift:405`.
 - **Folder list:** sidebar and menu iterate `Mailbox.system` plus the pinned labels, in that order. `MailCommands.swift:33` already turns an index into ⌘1…⌘9, so only the list changes.
 - **Label IDs live in `GmailAPI`:** user labels have per-account IDs (`Label_123`). The per-account `GmailAPI` actor keeps `labelIDs: [String: String]?` (lowercased full name to ID), loaded lazily by `labels.list` (`fields=labels(id,name,type)`, `type == "user"`, beside `labels/INBOX` ~line 223) the first time a label folder is listed or searched, or `labelIDs()` is called; it goes away with the API instance on sign-out or reset. New `GmailLabelListing` protocol (like `GmailSearching`): `userLabels()` for the picker, `labelIDs()` for the coordinator. In `threads(in:matching:pageToken:)` (`GmailAPI.swift:171`) a `.label` whose name is not in the map returns an empty `GmailPage` before any query is built, for listing and search alike (a missing label must never widen a search to the whole mailbox). On a 400/404 for a label folder it reloads `labels.list` once; if the label is gone it counts as missing.
-- **Into sync:** `belongs(to:)` runs inside `GmailCache.applySync`'s write, so `GmailSyncBatch` carries `labelIDs: [String: String]` and `belongs(to:labelIDs:)` uses it: `.label` is a member when `labelIDs.contains(id)` and none of SPAM/TRASH. Before building any batch the coordinator loads `api.labelIDs()` if `cache.cachedMailboxes()` has a label folder or the requested folder is one, so the batch always carries the full map. In `applySync` a label folder missing from the map is purged (rows deleted in the same write), never recomputed.
-- **Missing and stale labels:** the requested folder, if unresolved, is snapshotted as an empty `GmailPage` (no request), which writes an empty `folderState` row so `synchronize` (`GmailSync.swift:94`) ends. Other cached label folders that are unresolved, or not pinned, are skipped by `rebuild` (`GmailSync.swift:157`) and purged.
-- **Pins:** `PinnedLabels`, a `RawRepresentable<String>` value type (JSON `[String]`, default the four names), read with `@AppStorage(SettingsKey.pinnedLabels)` by `GeneralSettings`, the sidebar's parent and `MailCommands`. `MailHub.setPinnedLabels(_:)` is the only writer: it cancels each reader's sync, purges removed keys for every session, falls back to Inbox if needed, then writes the value. `SettingsView` passes `hub` to `GeneralSettings`. The pinned set is passed to `synchronize` by the reader, not read from `UserDefaults`. The stored string is used exactly; the picker de-duplicates names case-insensitively.
+- **Into sync:** `belongs(to:)` runs inside `GmailCache.applySync`'s write, so `GmailSyncBatch` carries `labelMap: [String: String]` (lowercased name to ID) and `belongs(to:labelMap:)` uses it: `.label(name)` is a member when `labelMap[name.lowercased()]` is in the conversation's `labelIDs` and `labelIDs` is disjoint from SPAM/TRASH. The coordinator casts `api as? any GmailLabelListing` (as `GmailReaderStore.init` does for `GmailSearching`); non-conformers get an empty map; `SyncTestAPI` conforms. It reads `labelIDs()` AFTER taking the snapshots (so a mid-snapshot reload is reflected) whenever `cache.cachedMailboxes()` has a label folder or the requested folder is one. If `labelIDs()` throws, the sync fails with that error like any other request: no batch, no purge. An empty map is used only for non-conformers.
+- **Missing and stale labels:** an unresolved requested label is re-snapshotted as an empty `GmailPage` on every `perform` (no request), so `synchronize` (`GmailSync.swift:94`) ends and the folder shows empty. In `applySync`, a `.label` folder that is missing from `labelMap` AND not in `batch.snapshots` is purged (rows deleted in the same write); a folder snapshotted in this batch keeps its row, even when empty. A label the reload found missing is dropped from `batch.snapshots`, so it is purged. `rebuild` (`GmailSync.swift:157`) has no pinned filter: unpinning cancels sync and purges first.
+- **Pins:** `PinnedLabels`, a `RawRepresentable<String>` value type (JSON `[String]`, default the four names), read with `@AppStorage(SettingsKey.pinnedLabels)` by `GeneralSettings`, `MailCommands` and `MailboxSidebar` itself (smaller diff than threading it through `GmailInboxView`, as `ConversationListView.swift:6` does for its settings). `MailHub.setPinnedLabels(_:)` is the only writer: it cancels each reader's sync (new `GmailReaderStore` method, since `synchronizer` is private), purges removed keys for every session (new `GmailCacheSession.purge(mailbox:)`), falls back to Inbox if needed, then writes the value. `SettingsView` passes `hub` to `GeneralSettings`, including its `#Preview` (`SettingsView.swift:172`). The stored string is used exactly; the picker de-duplicates names case-insensitively.
 - **Picker offline or signed out:** pinned names plus labels found this session.
-- **Impacted code:** `MailModels.swift`, `GmailAPI.swift`, `GmailSync.swift`, `GmailCache.swift`, `GmailReaderStore.swift`, `MailHub.swift`, `MailComponents.swift`, `MailCommands.swift`, `SettingsView.swift`, `ConversationListView.swift` (label empty state, ~line 212), `Localizable.xcstrings`, and the test fakes in §6.
+- **Impacted code:** `MailModels.swift`, `GmailAPI.swift`, `GmailSync.swift`, `GmailCache.swift`, `GmailReaderStore.swift`, `MailHub.swift`, `MailComponents.swift`, `MailCommands.swift`, `SettingsView.swift`, `ConversationListView.swift` (label empty state, ~line 212), `MailComponents.swift` (`MailboxSidebar` reads the pins), `Localizable.xcstrings`, and the test fakes in §6.
 - **Data / contracts:** no schema change (folder keys are strings); one UserDefaults key; one read-only Gmail call (existing mail scope).
 - **Dependencies:** none.
 - **Alternatives considered:** `q=label:Name` rejected: it matches nested labels and cannot back `belongs(to:)`. Keying folders by label ID rejected: makes `Mailbox` per account, conflicting with `MailHub.changeMailbox`. Fixed four labels rejected by Adam.
@@ -103,12 +103,12 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 |---|---|---|---|
 | F02-AC1 | Unit test + manual | `MailboxFoldersTests` (order, symbol names, shortcut indices); launch with no pins, check the 11 items and icons | phase gate, ship |
 | F02-AC2 | Unit test | `GmailLabelFolderTests` two-account merge with two `HubAPI`s conforming to `GmailLabelListing` (`MailHubTests.swift`) | phase gate |
-| F02-AC3 | Unit test | no `threads` request for the account without the label (`FixtureTransport.requests`), load finishes, `mailboxError` nil, placeholder text | phase gate |
+| F02-AC3 | Unit test | no `threads` request for the account without the label (`FixtureTransport.requests`), `refresh()` finishes twice, `mailboxError` nil, placeholder text | phase gate |
 | F02-AC4 | Unit test + manual | `PinnedLabelsTests` encode/decode, default, order; Settings by hand incl. nested label | phase gate, ship |
 | F02-AC5 | Unit test | `SyncTestAPI` (`GmailSyncTests.swift`) + `GmailCache.inMemory()`: label added/removed, trashed thread stays out | phase gate |
 | F02-AC6 | Unit test | search carries the label ID; unresolved label returns an empty page | phase gate |
 | F02-AC7 | Unit test | unpin cancels sync, deletes rows, hub falls back to Inbox | phase gate |
-| F02-AC8 | Unit test | `SyncTestAPI`: rebuild with a deleted cached label still syncs Inbox; mid-session 400 reloads labels once | phase gate |
+| F02-AC8 | Unit test | `SyncTestAPI`: rebuild with a deleted cached label still syncs Inbox; stale map: one 400 then one labels reload, rows purged; `labelIDs()` throwing fails the sync and keeps the rows | phase gate |
 | F02-AC9 | Unit test | `SyncTestAPI`: Inbox incremental sync keeps a Notes thread in Notes | phase gate |
 
 Tests use `FixtureTransport` (only for the `labels.list` request shape and request recording), `HubAPI`, `SyncTestAPI`, `GmailCache.inMemory()`, `MemoryAccountVault`; no network or Keychain. Production fakes (`SelectionRegressionMail`, `GmailInboxPreviews`) need not conform.
@@ -120,3 +120,4 @@ Tests use `FixtureTransport` (only for the `labels.list` request shape and reque
 - 2026-12-08 v0.1: initial draft. Label source = picker from account labels; missing label = skip account; no badges.
 - 2026-12-08 v0.2: after critique round 1. Adam: pinned labels always shown (empty if absent); unpin purges the local cache only; nested labels pickable, full path in the sidebar; label folders go AFTER Trash so no existing shortcut moves (replaces "renumber to sidebar order"). Decided `Mailbox.label(String)` shape, batch-carried label IDs, missing/stale label rules, `GmailLabelListing`, `PinnedLabels` storage. Added AC7 (unpin purge) and AC8 (deleted label).
 - 2026-12-08 v0.3: after critique round 2. Adam: the label map lives in `GmailAPI`; trashing from a label folder stays allowed; picker offline = pinned names plus labels found this session. Added: unresolved requested label writes an empty snapshot (sync terminates), full map in every batch with purge of unresolved folders (relaunch bug, new AC9), SPAM/TRASH excluded from membership, `MailHub.setPinnedLabels` as the only writer with cancel-then-purge, mid-session label deletion handling, test fakes named, label empty state text.
+- 2026-12-08 v0.4: after critique round 3. Adam: drop the "not pinned" filter in `rebuild` (cancel-then-purge is enough). Fixed: purge exempts folders in `batch.snapshots` and the open unresolved label is re-snapshotted empty every `perform` (AC3 refreshes twice); map read after snapshots; `labelIDs()` failure fails the sync with no purge; coordinator casts to `GmailLabelListing`; `belongs(to:labelMap:)`; `MailboxSidebar` reads pins itself; named the reader-cancel and `purge(mailbox:)` hooks.
