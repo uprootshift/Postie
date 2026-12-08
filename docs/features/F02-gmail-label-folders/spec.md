@@ -1,54 +1,56 @@
 # F02: Gmail label folders in the sidebar
 
-- **Status:** DRAFT
-- **Version:** v0.1
+- **Status:** IN-REVIEW
+- **Version:** v0.2
 - **Owner:** Adam Morris
 - **Branch:** feature/F02-gmail-label-folders
-- **Related:** fork-only (no upstream PR). Built on `dev`; independent of F01 (light message panels).
+- **Related:** fork-only (no upstream PR). Built on `dev`; independent of F01 (light message panels). Critique: `critique.md` (round 1).
 
 ## 1. Problem and outcome
 - **User story:** As a Postie user who sorts mail into Gmail labels (Messages, Services, Community, Notes), I want those labels in the sidebar so that I can open each one and read the mail filed under it, across all my accounts.
 - **Why now:** Personal workflow; the same four labels exist in every account.
-- **Success looks like:** Out of the box the sidebar reads Inbox, Drafts, Outbox, Sent, Messages, Services, Community, Notes, Archive, Junk, Trash. Clicking a label lists the threads that carry it, from every signed-in account, merged newest first.
+- **Success looks like:** Out of the box the sidebar reads Inbox, Drafts, Outbox, Sent, Archive, Junk, Trash, Messages, Services, Community, Notes. Clicking a label lists the threads that carry it, from every signed-in account, merged newest first.
 
-Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by name. System folders are the existing `Mailbox` cases.
+Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by its full name (nested labels are `Parent/Child`). System folders are the existing `Mailbox` cases.
 
 ## 2. Scope
 ### In scope
-- Label folders in the sidebar between Sent and Archive, in the user's chosen order, each with a line-art SF Symbol.
+- Label folders in the sidebar after Trash (so existing folder shortcuts do not move), in the user's chosen order, each with a line-art SF Symbol.
 - Default pinned set: Messages, Services, Community, Notes, with fitting icons; any other label uses a generic tag icon.
-- A Settings section (General) that lists the user labels found across the signed-in accounts and lets the user pin/unpin and reorder them.
-- Matching a pinned name to each account's label ID; accounts without that label are skipped.
-- Listing, caching, paging, refresh, search-within-folder and the Mailbox menu (with ⌘1…⌘9 in sidebar order) for label folders.
+- A General settings section listing the user labels found across the signed-in accounts (nested labels included, shown with full path) to pin, unpin and reorder.
+- Pinned labels are always shown; one no account has is an empty folder.
+- Matching: exact full name, case-insensitive ("Notes" never matches "Projects/Notes"). Accounts without the label are skipped.
+- Listing, caching, paging, refresh, search-within-folder and the Mailbox menu for label folders.
 
 ### Non-goals (explicitly NOT doing)
-- Applying, removing, creating, renaming or deleting labels from Postie.
-- Unread-count badges on label folders.
-- Nested-label trees, label colours, or Gmail system labels (Starred, Important, Chats, Categories) as folders.
-- Per-account sidebars; the merged all-accounts view stays.
+- Applying, removing, creating, renaming or deleting labels in Gmail from Postie.
+- Unread-count badges, Dock badge or `sidebarBadges` changes for label folders.
+- A collapsible tree for nested labels (a flat list with the full path as the title).
+- Label colours, or Gmail system labels (Starred, Important, Chats, Categories) as folders.
+- Per-account sidebars; remembering the selected folder across launches (stays Inbox, as today).
 - Changing how Inbox, Archive and the other system folders are queried.
 
 ## 3. Acceptance criteria
 
-**F02-AC1: Default sidebar**
+**F02-AC1: Default sidebar and menu**
 - GIVEN no stored pin list
 - WHEN the main window shows
-- THEN the sidebar order is Inbox, Drafts, Outbox, Sent, Messages, Services, Community, Notes, Archive, Junk, Trash, and the four label folders show distinct line-art icons (outline symbols, not filled)
+- THEN the sidebar and Mailbox menu order is Inbox, Drafts, Outbox, Sent, Archive, Junk, Trash, Messages, Services, Community, Notes; the label icons are `bubble.left.and.bubble.right`, `wrench.and.screwdriver`, `person.2`, `note.text` (none filled); ⌘1…⌘7 are unchanged, Messages is ⌘8, Services ⌘9, the others have none
 
 **F02-AC2: Open a label folder**
 - GIVEN two accounts that both have a label named "Services" with threads on it
 - WHEN the user selects "Services"
-- THEN the list shows exactly the threads carrying that label in either account, merged newest first, and the header title is "Services"
+- THEN the list shows exactly the threads carrying that label in either account, merged newest first, and the title is "Services"
 
 **F02-AC3: Account without the label (edge case)**
 - GIVEN account A has "Notes" and account B does not
 - WHEN the user selects "Notes"
-- THEN A's labelled threads show, B is skipped with no error banner, and a refresh does not retry B in a loop
+- THEN A's threads show, B makes no `threads` request for it, B shows no error, and a pinned label that no account has shows the empty-folder placeholder
 
 **F02-AC4: Choose and order labels**
-- GIVEN the accounts have user labels including ones outside the default four
-- WHEN the user opens Settings, pins "Receipts", unpins "Community" and moves "Notes" above "Messages"
-- THEN the sidebar updates without a restart to the new set and order, the choice survives relaunch, and system labels never appear in the picker
+- GIVEN the accounts have user labels, including nested ones such as "Projects/Notes"
+- WHEN the user opens Settings, pins "Receipts" and "Projects/Notes", unpins "Community" and moves "Notes" above "Messages"
+- THEN the sidebar updates without a restart (titles show the full path), the choice survives relaunch, and system labels never appear in the picker
 
 **F02-AC5: Membership stays correct after sync**
 - GIVEN a label folder is cached and open
@@ -60,52 +62,54 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 - WHEN the user searches for a term
 - THEN only threads with that label that match are listed; clearing the search returns the folder list
 
-**F02-AC7: Shortcuts follow the sidebar**
-- GIVEN the default sidebar
-- WHEN the user opens the Mailbox menu
-- THEN ⌘1…⌘9 map to the first nine items in sidebar order (⌘5 Messages … ⌘8 Notes, ⌘9 Archive); Junk and Trash have none
+**F02-AC7: Unpin purges the cache (edge case)**
+- GIVEN a label folder has cached threads
+- WHEN the user unpins it
+- THEN its local cache rows (`folderState`, `folderEntries`) are removed for every account at once, nothing changes in Gmail, and if it was selected the window falls back to Inbox with no error
 
-**F02-AC8: Selected label disappears (edge case)**
-- GIVEN a label folder is selected
-- WHEN it is unpinned in Settings, or no signed-in account has it any more
-- THEN the window falls back to Inbox and shows no error
+**F02-AC8: A deleted label cannot break Inbox sync (edge case)**
+- GIVEN a cached label folder whose label was deleted in Gmail
+- WHEN the account's history expires and it rebuilds
+- THEN Inbox and the other folders still sync, the stale label is skipped (no `threads` request) and its cache rows are removed
 
 ## 4. Approach (fit with the existing code)
-- **Design:** `Mailbox` (`Postie/Models/MailModels.swift:3`) is a closed `CaseIterable` enum persisted by `rawValue` and switched on in `GmailAPI.threads(in:)` (`Postie/Gmail/GmailAPI.swift:171`), `GmailConversation.belongs(to:)` (`Postie/Gmail/GmailSync.swift:242`), `GmailCache` (`mailbox TEXT` columns) and `MailCommands`. Add a label case carrying the label name, with a stable string key (for example `label:Services`) used for the cache. The sidebar and menu iterate an ordered folder list (system folders plus pinned labels) instead of `Mailbox.allCases`.
-- **Label IDs:** user labels have per-account IDs (`Label_123`), so resolve name to ID per account with Gmail `labels.list` (new endpoint on `GmailAPI`, beside `labels/INBOX` at ~line 223, plus a `FixtureTransport` case). Query threads with `labelIds=<id>`. `belongs(to:)` needs the account's label ID, so membership for incremental sync is computed with that account's name-to-ID map.
-- **Pins:** `SettingsKey.pinnedLabels` (ordered `[String]`, default the four names) in UserDefaults, modelled on the existing `SettingsKey` keys in `Postie/Views/SettingsView.swift`; picker in `GeneralSettings`.
-- **Impacted code:** `Postie/Models/MailModels.swift`, `Postie/Gmail/GmailAPI.swift`, `Postie/Gmail/GmailSync.swift`, `Postie/Gmail/GmailCache.swift`, `Postie/Gmail/MailHub.swift` (merge, fallback to Inbox), `Postie/Gmail/GmailReaderStore.swift`, `Postie/Views/MailComponents.swift` (`MailboxSidebar`), `Postie/Views/MailCommands.swift`, `Postie/Views/SettingsView.swift`, `Postie/Models/SelectionRegressionMail.swift` (fixture), `Postie/Localizable.xcstrings`.
-- **Data / contracts:** no schema change expected (folder keys are strings); one new UserDefaults key; one new read-only Gmail call (`labels.list`, covered by existing mail scope).
+- **`Mailbox` shape (decided):** `Mailbox` (`Postie/Models/MailModels.swift:3`) gains `case label(String)` (the full Gmail label name). It drops synthesized `String`/`CaseIterable` and hand-writes `rawValue` and `init?(rawValue:)`: system folders keep today's strings so cached rows load, labels use `label:<name>`. `static let system: [Mailbox]` replaces `allCases` at `MailComponents.swift:139`, `MailCommands.swift:69`, `Tests/GmailAPITests.swift:23`, `Tests/GmailUnreadCountTests.swift:73`. `title` and `symbol` are hand-written switches; `id`, `Hashable`, `Sendable` stay. Other `rawValue` and `Mailbox(rawValue:)` users: `GmailCache.swift:325,356`, `GmailSync.swift:165`, `Tests/GmailSyncTests.swift:405`.
+- **Folder list:** sidebar and menu iterate `Mailbox.system` plus the pinned labels, in that order. `MailCommands.swift:33` already turns an index into ⌘1…⌘9, so only the list changes.
+- **Label IDs:** user labels have per-account IDs (`Label_123`). New `GmailLabelListing` protocol (like `GmailSearching`), implemented by `GmailAPI` beside `labels/INBOX` (~line 223): `labels.list` with `fields=labels(id,name,type)`, keeping `type == "user"`. Fakes (`GmailTestSupport.swift`, `SelectionRegressionMail`, `GmailInboxPreviews`) need not conform; the default returns no labels. `FixtureTransport` gets a `labels` case.
+- **Who owns the map:** `GmailReaderStore` holds each account's name-to-ID map (lowercased name key), fills it on first need, and clears it on sign-out or account reset.
+- **Into sync:** `belongs(to:)` runs inside `GmailCache.applySync`'s write with no API access, so `GmailSyncBatch` carries `labelIDs: [String: String]`, filled by the coordinator from the reader's map, and `belongs(to:labelIDs:)` uses it. A label with no ID is never a member.
+- **Missing and stale labels:** a label folder the account does not have returns an empty page without calling `threads`; never an error. `GmailSyncCoordinator.rebuild` (`GmailSync.swift:161`) snapshots only label folders that are pinned and resolved. Unpin, or a label vanishing from `labels.list`, deletes that key's `folderState` and `folderEntries` rows.
+- **Pins:** `PinnedLabels`, a small `RawRepresentable<String>` value type (JSON-encoded `[String]`, default the four names), read with `@AppStorage(SettingsKey.pinnedLabels)` in `GeneralSettings` and the sidebar's parent. Tests cover encode/decode and the default, not `UserDefaults.standard`.
+- **Impacted code:** `MailModels.swift`, `GmailAPI.swift`, `GmailSync.swift`, `GmailCache.swift`, `GmailReaderStore.swift`, `MailHub.swift` (pinned list, Inbox fallback, purge on unpin), `MailComponents.swift`, `MailCommands.swift`, `SettingsView.swift`, `Localizable.xcstrings`, and the test fixtures above.
+- **Data / contracts:** no schema change (folder keys are strings); one UserDefaults key; one read-only Gmail call (existing mail scope).
 - **Dependencies:** none.
-- **Alternatives considered:** Gmail search `q=label:Name` (no ID lookup) rejected: it matches nested labels and cannot back `belongs(to:)`. Fixed four labels rejected by Adam in favour of a picker.
+- **Alternatives considered:** `q=label:Name` rejected: it matches nested labels and cannot back `belongs(to:)`. Keying folders by label ID rejected: makes `Mailbox` per account, conflicting with `MailHub.changeMailbox`. Fixed four labels rejected by Adam.
 
 ## 5. Norms and safeguards
-- **Conventions:** `String(localized:)` for UI text, `Log` categories with no content, addresses or tokens (CLAUDE.md); typed errors; copy the nearest existing folder code.
+- **Conventions:** `String(localized:)` for UI text; `Log` categories with no content, addresses or tokens (CLAUDE.md); typed errors; copy the nearest folder code.
 - **Security / privacy:** label names are user data; never log them.
-- **Performance budget:** one `labels.list` per account per session (cached in memory); label folders add no work for accounts when not opened.
+- **Performance budget:** no work until a label folder is first opened in a session; after that one extra snapshot on rebuild, like other cached folders. One `labels.list` per account per session.
 - **Upstream fit:** fork-only; keep the diff small.
 
 ## 6. Verification matrix
 
 | AC | Verification | Test / check | Runs in |
 |---|---|---|---|
-| F02-AC1 | Unit test + manual | folder-list order and symbols (`SidebarFoldersTests`); look at icons | phase gate, ship |
-| F02-AC2 | Unit test | merged two-account label listing (`GmailLabelFolderTests`, `FixtureTransport`) | phase gate |
-| F02-AC3 | Unit test | missing-label account skipped | phase gate |
-| F02-AC4 | Unit test + manual | pin store order and persistence; Settings UI by hand | phase gate, ship |
+| F02-AC1 | Unit test + manual | `MailboxFoldersTests` (order, symbol names, shortcut indices); launch with no pins, check the 11 items and icons | phase gate, ship |
+| F02-AC2 | Unit test | `GmailLabelFolderTests` two-account merge (`FixtureTransport`) | phase gate |
+| F02-AC3 | Unit test | no `threads` request for the account without the label (`FixtureTransport.requests`), `mailboxError` nil | phase gate |
+| F02-AC4 | Unit test + manual | `PinnedLabelsTests` encode/decode, default, order; Settings by hand incl. nested label | phase gate, ship |
 | F02-AC5 | Unit test | history fixture adds/removes the label | phase gate |
-| F02-AC6 | Unit test | search query includes the label ID | phase gate |
-| F02-AC7 | Unit test | shortcut mapping helper | phase gate |
-| F02-AC8 | Unit test | hub falls back to Inbox | phase gate |
+| F02-AC6 | Unit test | search query carries the label ID | phase gate |
+| F02-AC7 | Unit test | unpin deletes cache rows, hub falls back to Inbox | phase gate |
+| F02-AC8 | Unit test | rebuild with a deleted cached label still syncs Inbox | phase gate |
 
 Tests use `FixtureTransport`, `GmailCache.inMemory()`, `MemoryAccountVault`; no network or Keychain.
 
 ## 7. Open questions
-- [ ] Icon choices: Messages `bubble.left.and.bubble.right`, Services `wrench.and.screwdriver`, Community `person.2`, Notes `note.text`, other labels `tag`. Confirm the symbols exist on macOS 26 and that you like them (Adam, before build).
-- [ ] How does the closed `Mailbox` enum take a label case without breaking `CaseIterable`, the cache's `Mailbox(rawValue:)` loads and the exhaustive switches? Needs a design pass in phase 1 (critique).
-- [ ] Settings picker while offline or signed out: show the last known labels (cache) or only pinned names? Guess: pinned names plus any labels found this session.
-- [ ] Gmail label names are unique per account but may differ in case across accounts: match case-insensitively? Guess: yes.
-- [ ] Renumbering shortcuts removes ⌘ shortcuts from Junk and Trash (Adam chose sidebar order). Acceptable?
+- [ ] Confirm the icons exist on macOS 26 and look right (Adam, before build; check in the AC1 manual step).
+- [ ] Settings picker while offline or signed out: guess is pinned names plus labels found this session (phase for the picker).
 
 ## 8. Decision log
-- 2026-12-08 v0.1: initial draft. Interview: label source = picker from account labels (not fixed four); missing label = skip account; no unread badges; shortcuts renumbered to sidebar order.
+- 2026-12-08 v0.1: initial draft. Label source = picker from account labels; missing label = skip account; no badges.
+- 2026-12-08 v0.2: after critique round 1. Adam: pinned labels always shown (empty if absent); unpin purges the local cache only; nested labels pickable, full path in the sidebar; label folders go AFTER Trash so no existing shortcut moves (replaces "renumber to sidebar order"). Decided `Mailbox.label(String)` shape, batch-carried label IDs, missing/stale label rules, `GmailLabelListing`, `PinnedLabels` storage. Added AC7 (unpin purge) and AC8 (deleted label).
