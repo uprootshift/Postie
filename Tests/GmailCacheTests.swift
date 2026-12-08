@@ -84,6 +84,26 @@ struct GmailCacheTests {
         #expect(try await session.loadMailbox(.trash)?.conversations.isEmpty == true)
     }
 
+    @Test("A label folder missing from the map is purged unless it was snapshotted in the same batch")
+    func missingLabelFolderIsPurgedUnlessSnapshotted() async throws {
+        let cache = try await GmailCache.inMemory()
+        let session = try await cache.session(for: CachedGmailAccount(id: "a", email: "a@example.com"))
+        let notes = Mailbox.label("Notes"), gone = Mailbox.label("Gone"), fresh = Mailbox.label("Fresh")
+        let map = ["notes": "L1", "gone": "L2"]
+        try await session.applySync(GmailSyncBatch(snapshots: [
+            .inbox: GmailPage(conversations: [], nextPageToken: nil),
+            notes: GmailPage(conversations: [], nextPageToken: nil),
+            gone: GmailPage(conversations: [], nextPageToken: nil)], labelMap: map, expectedHistoryID: nil, historyID: "100"))
+        #expect(try await session.cachedMailboxes().contains(gone))
+        try await session.applySync(GmailSyncBatch(snapshots: [fresh: GmailPage(conversations: [], nextPageToken: nil)],
+                                                  labelMap: ["notes": "L1"], expectedHistoryID: "100", historyID: "101"))
+        let kept = try await session.cachedMailboxes()
+        #expect(!kept.contains(gone))
+        #expect(kept.contains(notes) && kept.contains(.inbox))
+        #expect(try await session.loadMailbox(fresh)?.conversations.isEmpty == true)
+        #expect(try await session.loadMailbox(gone) == nil)
+    }
+
     @Test("Replacing a lease prevents obsolete readers from saving new mail")
     func leaseReplacement() async throws {
         let cache = try await GmailCache.inMemory()

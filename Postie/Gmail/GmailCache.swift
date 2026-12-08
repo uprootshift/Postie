@@ -352,8 +352,18 @@ actor GmailCache {
                     ON CONFLICT(accountID, mailbox) DO UPDATE SET nextPageToken = excluded.nextPageToken, fetchedAt = excluded.fetchedAt
                     """, arguments: [accountID, folder.rawValue, page.nextPageToken, Date().timeIntervalSince1970])
             }
-            let folders = try String.fetchAll(db, sql: "SELECT mailbox FROM folderState WHERE accountID = ?", arguments: [accountID])
+            var folders = try String.fetchAll(db, sql: "SELECT mailbox FROM folderState WHERE accountID = ?", arguments: [accountID])
                 .compactMap(Mailbox.init(rawValue:)).filter { $0 != .outbox }
+            // A label that no longer exists has nothing to show. One snapshotted in this batch keeps its row, even when empty.
+            let vanished = folders.filter { folder in
+                guard case .label(let name) = folder else { return false }
+                return batch.labelMap[name.lowercased()] == nil && batch.snapshots[folder] == nil
+            }
+            for folder in vanished {
+                try db.execute(sql: "DELETE FROM folderEntries WHERE accountID = ? AND mailbox = ?", arguments: [accountID, folder.rawValue])
+                try db.execute(sql: "DELETE FROM folderState WHERE accountID = ? AND mailbox = ?", arguments: [accountID, folder.rawValue])
+            }
+            folders.removeAll { vanished.contains($0) }
             for conversation in batch.conversations {
                 let exists = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM threads WHERE accountID = ? AND id = ?)",
                                               arguments: [accountID, conversation.id])!
