@@ -177,9 +177,6 @@ private struct LabelFolderSettings: View {
     /// Read so the list redraws when the pins change; writes go through the hub.
     @AppStorage(SettingsKey.pinnedLabels) private var stored = PinnedLabels(names: PinnedLabels.defaultNames)
 
-    /// The list shows every row so the whole Settings form scrolls, not the list inside it.
-    private static let rowHeight: CGFloat = 28
-
     private var pinned: [String] { stored.names }
     private var unpinned: [String] {
         hub.availableLabels.filter { name in !pinned.contains(name) }
@@ -187,38 +184,41 @@ private struct LabelFolderSettings: View {
 
     var body: some View {
         Section {
-            List {
-                ForEach(pinned, id: \.self) { name in
-                    HStack {
-                        Label(name, systemImage: Mailbox.label(name).symbol)
-                        Spacer()
-                        Button("Unpin") { change { $0.unpin(name) } }
-                            .accessibilityLabel("Unpin \(name)")
-                    }
+            ForEach(Array(pinned.enumerated()), id: \.element) { index, name in
+                HStack {
+                    Label(name, systemImage: Mailbox.label(name).symbol)
+                    Spacer()
+                    Button("Move \(name) Up", systemImage: "chevron.up") { swap(index, index - 1) }
+                        .disabled(index == 0)
+                    Button("Move \(name) Down", systemImage: "chevron.down") { swap(index, index + 1) }
+                        .disabled(index == pinned.count - 1)
+                    Button("Unpin \(name)", systemImage: "minus.circle") { change { $0.unpin(name) } }
                 }
-                .onMove { source, destination in
-                    var names = pinned
-                    names.move(fromOffsets: source, toOffset: destination)
-                    save(PinnedLabels(names: names))
-                }
-                ForEach(unpinned, id: \.self) { name in
-                    HStack {
-                        Text(name).foregroundStyle(.secondary)
-                        Spacer()
-                        Button("Pin") { change { $0.pin(name) } }
-                            .accessibilityLabel("Pin \(name)")
-                    }
+                .buttonStyle(.borderless)
+                .labelStyle(.iconOnly)
+            }
+            ForEach(unpinned, id: \.self) { name in
+                HStack {
+                    Text(name).foregroundStyle(.secondary)
+                    Spacer()
+                    Button("Pin") { change { $0.pin(name) } }
+                        .buttonStyle(.borderless)
+                        .accessibilityLabel("Pin \(name)")
                 }
             }
-            .scrollDisabled(true)
-            .frame(height: max(Self.rowHeight * 4, Self.rowHeight * CGFloat(pinned.count + unpinned.count)))
-            .accessibilityLabel("Label folders")
         } header: {
             Text("Label folders")
         } footer: {
-            Text("Pinned Gmail labels appear in the sidebar. Drag to reorder. Unpinning only removes the folder from Postie.")
+            Text("Pinned Gmail labels appear in the sidebar. Unpinning only removes the folder from Postie.")
         }
         .task { await hub.loadAvailableLabels() }
+    }
+
+    private func swap(_ i: Int, _ j: Int) {
+        guard pinned.indices.contains(i), pinned.indices.contains(j) else { return }
+        var names = pinned
+        names.swapAt(i, j)
+        save(PinnedLabels(names: names))
     }
 
     private func change(_ edit: (inout PinnedLabels) -> Void) {
