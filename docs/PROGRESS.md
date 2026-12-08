@@ -2,16 +2,16 @@
 
 ## Now
 - Feature: F02
-- Phase: none
+- Phase: 01
 - Branch: feature/F02-gmail-label-folders
-- Next step: /spec-build F02 (phase plan)
+- Next step: /tdd
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) in the sidebar between Sent and Archive | APPROVED | feature/F02-gmail-label-folders | |
+| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | PLANNED | feature/F02-gmail-label-folders | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -28,5 +28,19 @@ Spec: docs/features/F01-ai-summary/spec.md
 | 02 | toolbar-action | IN-PROGRESS | |
 -->
 
+## F02 — gmail-label-folders
+Spec: docs/features/F02-gmail-label-folders/spec.md
+
+| Phase | Title | Status | Commits |
+|---|---|---|---|
+| 01 | mailbox-label-case | TODO | |
+| 02 | label-api | TODO | |
+| 03 | sync-membership | TODO | |
+| 04 | sync-missing-labels | TODO | |
+| 05 | sidebar-label-folders | TODO | |
+| 06 | pin-logic-and-purge | TODO | |
+| 07 | settings-picker-and-polish | TODO | |
+
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-08: F02 decomposed into 7 phases (plan(F02): phases).
