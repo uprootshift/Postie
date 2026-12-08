@@ -179,10 +179,16 @@ private struct ConversationContextMenu: View {
     }
 }
 
-private struct ListPlaceholder: View {
+struct ListPlaceholder: View {
     let isLoading: Bool
     let isSearching: Bool
     let mailbox: Mailbox
+
+    /// The empty-state title and symbol of a label folder; nil for the system folders.
+    static func labelEmptyState(for mailbox: Mailbox) -> (title: String, symbol: String)? {
+        guard case .label = mailbox else { return nil }
+        return (String(localized: "No conversations labelled \(mailbox.title)"), mailbox.symbol)
+    }
 
     var body: some View {
         if isLoading, isSearching {
@@ -196,6 +202,12 @@ private struct ListPlaceholder: View {
                 Label("No matching mail", systemImage: "magnifyingglass")
             } description: {
                 Text("Try other words, or use Gmail search such as from:name or has:attachment.")
+            }
+        } else if let empty = Self.labelEmptyState(for: mailbox) {
+            ContentUnavailableView {
+                Label(empty.title, systemImage: empty.symbol)
+            } description: {
+                Text("Conversations with this label appear here.")
             }
         } else if mailbox == .outbox {
             ContentUnavailableView {
