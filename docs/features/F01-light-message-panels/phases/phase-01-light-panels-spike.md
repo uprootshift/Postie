@@ -1,6 +1,6 @@
 # F01 Phase 01: Setting and light panels B and C (mechanism spike)
 
-- **Status:** TODO
+- **Status:** IN-PROGRESS
 - **Spec:** docs/features/F01-light-message-panels/spec.md (v0.3)
 - **Covers:** F01-AC1, F01-AC2, F01-AC3
 
@@ -22,11 +22,11 @@ Add the setting and make the message list and message panel light while the side
 - Toolbar change (phase 02), HTML body test and overlay checks (phase 03), live-toggle checks (phase 04).
 
 ## Acceptance criteria
-- [ ] **F01-AC1** GIVEN no stored value WHEN a mailbox shows in a dark window THEN list and detail follow the dark window → `LightPanelAppearanceTests.defaultFollowsSystem`
-- [ ] **F01-AC2** GIVEN setting on, dark window WHEN mailbox shows THEN list and detail are light → `LightPanelAppearanceTests.panelsAreLight`
-- [ ] **F01-AC3** GIVEN setting on, dark window WHEN mailbox shows THEN sidebar stays dark → `LightPanelAppearanceTests.sidebarStaysSystem`
-- [ ] Mechanism chosen and recorded in spec §8; toolbar finding in Notes
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures may remain red.
+- [x] **F01-AC1** GIVEN no stored value WHEN a mailbox shows in a dark window THEN list and detail follow the dark window → `LightPanelAppearanceTests.defaultFollowsSystem`
+- [x] **F01-AC2** GIVEN setting on, dark window WHEN mailbox shows THEN list and detail are light → `LightPanelAppearanceTests.panelsAreLight`
+- [x] **F01-AC3** GIVEN setting on, dark window WHEN mailbox shows THEN sidebar stays dark → `LightPanelAppearanceTests.sidebarStaysSystem`
+- [x] Mechanism chosen and recorded in spec §8; toolbar finding in Notes
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures may remain red.
 
 ## Files to create/modify
 - `Postie/Views/SettingsView.swift` — key and toggle, next to `showsDockBadge` (exists: yes)
@@ -47,6 +47,12 @@ Add the setting and make the message list and message panel light while the side
 1. Debug build with `-PostieSelectionRegression`, system Dark, setting on → sidebar dark, list and detail light.
 
 ## Notes (written during the build)
+- Mechanism: see spec §8 (AppKit `NSAppearance(.aqua)` on the split-view items for B and C, plus SwiftUI colour-scheme override).
+- Tests find the panels via `NSSplitView.arrangedSubviews` (sidebar, list, detail). SwiftUI does not put `accessibilityIdentifier` on NSViews, so `mailboxSidebar` and `conversationDetail` are for UI tests only and unused by the hosted tests.
+- AC1 passed immediately (it pins current default behaviour: characterization). AC3 passed trivially until the mutation check (modifier on sidebar -> red), then reverted.
+- Anchor view must apply in `viewDidMoveToWindow`; applying only in `updateNSView`/`viewDidMoveToSuperview` runs before the split view is reachable.
+- Toolbar feasibility (NOT built, NOT verified visually): the toolbar is window-level (`MailToolbar`: New/Refresh as `.navigation`, the rest `.primaryAction`, plus `.searchable(placement: .toolbar)`). NSAppearance on the split items doesn't reach it. Candidates for phase 02: `.toolbarColorScheme(.light, for: .windowToolbar)` on the split view (risk: may also change controls over the sidebar side), or per-item appearance. Needs a look at the running app; the open question in spec §7 stays open until phase 02/manual check.
+- Gate: Build ok; Test (all) red only for `GmailSendingTests/mimeStructure` and `ConversationListLayoutTests/insertedNotification` (baseline).
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
