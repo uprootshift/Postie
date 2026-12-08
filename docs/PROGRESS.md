@@ -4,7 +4,7 @@
 - Feature: F02
 - Phase: none
 - Branch: feature/F02-gmail-label-folders
-- Next step: /critique-spec F02
+- Next step: approve F02 or /critique-spec F02 (round 3)
 - Blockers: none
 
 ## Features
