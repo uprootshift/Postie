@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F02
-- Phase: 04
+- Phase: 05
 - Branch: feature/F02-gmail-label-folders
 - Next step: /tdd
 - Blockers: none
@@ -36,13 +36,14 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 | 01 | mailbox-label-case | DONE | 463cbc4..a7a267e |
 | 02 | label-api | DONE | e5f20d8..76d1159 |
 | 03 | sync-membership | DONE | 064a327..fcfbd13 |
-| 04 | sync-missing-labels | TODO | |
+| 04 | sync-missing-labels | DONE | f2d5e83..86ca1bc |
 | 05 | sidebar-label-folders | TODO | |
 | 06 | pin-logic-and-purge | TODO | |
 | 07 | settings-picker-and-polish | TODO | |
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-08: F02 phase 04 done. Unresolved requested label re-snapshots empty so sync terminates; rebuild drops deleted label folders. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 decomposed into 7 phases (plan(F02): phases).
 - 2026-12-08: F02 phase 01 done. `Mailbox.label(String)` with stable raw values, titles and icons; `Mailbox.system` replaces `allCases`. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 02 done. `GmailAPI` resolves label names to IDs (`GmailLabelListing`), lists and searches by `labelIds`, reloads once on a stale label. Verifier PHASE COMPLETE.

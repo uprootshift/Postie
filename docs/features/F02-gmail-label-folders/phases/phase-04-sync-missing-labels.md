@@ -1,6 +1,6 @@
 # F02 Phase 04: Sync with missing and deleted labels
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC3b, F02-AC8b
 
@@ -21,10 +21,10 @@ Make the sync loop terminate for a label an account lacks, and make a deleted la
 - Hub, sidebar, placeholder text, pins, unpin purge hook (later phases).
 
 ## Acceptance criteria
-- [ ] **F02-AC3b** GIVEN the requested label is not in the account's labels WHEN `synchronize` runs twice THEN both calls finish, an empty `folderState` row exists after each, no error is thrown, and the label rows are not purged → `GmailSyncTests/unresolvedRequestedLabelFinishesTwice`
-- [ ] **F02-AC8b** GIVEN a cached label folder whose label was deleted WHEN history expires and the account rebuilds THEN Inbox and the other folders still sync, and the label's rows are removed → `GmailSyncTests/rebuildSurvivesDeletedLabel`
-- [ ] **F02-AC8b** GIVEN a stale map after a mid-session deletion WHEN the account syncs THEN there is at most one failed `threads` request and one `labels.list` reload, then the label is purged → `GmailSyncTests/midSessionDeletedLabelIsPurged`
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC3b** GIVEN the requested label is not in the account's labels WHEN `synchronize` runs twice THEN both calls finish, an empty `folderState` row exists after each, no error is thrown, and the label rows are not purged → `GmailSyncTests/unresolvedRequestedLabelFinishesTwice`
+- [x] **F02-AC8b** GIVEN a cached label folder whose label was deleted WHEN history expires and the account rebuilds THEN Inbox and the other folders still sync, and the label's rows are removed → `GmailSyncTests/rebuildSurvivesDeletedLabel`
+- [x] **F02-AC8b** GIVEN a stale map after a mid-session deletion WHEN the account syncs THEN there is at most one failed `threads` request and one `labels.list` reload, then the label is purged → `GmailSyncTests/midSessionDeletedLabelIsPurged`
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Gmail/GmailSync.swift` — `perform` and `rebuild` label handling, `synchronize` termination (exists: yes)
@@ -39,6 +39,9 @@ Make the sync loop terminate for a label an account lacks, and make a deleted la
 1. None (no UI yet).
 
 ## Notes (written during the build)
+- `midSessionDeletedLabelIsPurged` passed before any production change (phase 03's purge already covers it); the API-level "one failed threads request, one reload" is `GmailLabelAPITests` (phase 02).
+- `GmailSyncCoordinator.isUnresolvedLabel` reads the map once per `perform` for a requested label; a failed list returns false so the normal request surfaces the error.
+- `rebuild` drops non-requested label snapshots absent from the final map, so `applySync` purges them.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
