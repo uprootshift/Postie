@@ -36,6 +36,14 @@ Sparkle updates. Fork of igorkulman/Postie. Sources ~11.5k lines in `Postie/`, 4
 4. `GmailReaderStore` (one per account, in `AccountSession`) feeds `MailHub`, which merges accounts and handles folders,
    search, outbox, drafts, calendar responses, optimistic removals. `InboxModel` per window feeds the views.
 
+## Label folders (F02)
+- `Mailbox.label(String)` is a user Gmail label folder; its title is the label's full path (nested labels use `/`), compared ignoring case.
+- `Models/PinnedLabels.swift`: the ordered pinned names, stored as JSON in `UserDefaults` (`SettingsKey.pinnedLabels`, default
+  Messages, Services, Community, Notes). `Mailbox.folders(pinned:)` gives sidebar and menu order: system folders, then pins.
+- `GmailLabelListing` (label API) maps names to Gmail label IDs; sync keeps thread membership per pinned label and skips an account that lacks the label.
+- `MailHub.setPinnedLabels` is the only writer: cancels sync, purges unpinned folders' cached rows, falls back to Inbox if one was selected.
+  `MailHub.availableLabels` / `loadAvailableLabels()` feed the picker in Settings > General (`LabelFolderSettings`); system labels are never offered.
+
 ## Persistence and external APIs
 - SQLite cache (GRDB 7.11.1 pinned); Keychain via `KeychainAccountVault`; Outbox and draft recovery files in Application Support.
 - Gmail, People v1, Calendar v3 (`calendars/primary/events`, optional scope). OAuth installed-app + PKCE, no secret,
