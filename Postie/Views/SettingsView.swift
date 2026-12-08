@@ -16,11 +16,11 @@ struct SettingsView: View {
                 AccountSettings(hub: hub)
             }
             Tab("General", systemImage: "gearshape") {
-                GeneralSettings()
+                GeneralSettings(hub: hub)
             }
         }
         .scenePadding()
-        .frame(width: 480, height: 340)
+        .frame(width: 480, height: 480)
     }
 }
 
@@ -142,6 +142,7 @@ private struct AccountRow: View {
 }
 
 private struct GeneralSettings: View {
+    let hub: MailHub
     @AppStorage(SettingsKey.showsDockBadge) private var showsDockBadge = true
     @AppStorage(SettingsKey.conversationListTextSize) private var listTextSize = ConversationListTextSize.defaultSize
     @Environment(UpdaterModel.self) private var updater
@@ -162,6 +163,7 @@ private struct GeneralSettings: View {
             } footer: {
                 Text("Adjusts senders, subjects, previews, and metadata. Message body text size is controlled separately in View > Text Size.")
             }
+            LabelFolderSettings(hub: hub)
             Toggle("Show unread count on the Dock icon", isOn: $showsDockBadge)
             Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
         }
@@ -169,8 +171,65 @@ private struct GeneralSettings: View {
     }
 }
 
+/// Chooses which Gmail labels are sidebar folders. Every change goes through `hub.setPinnedLabels`.
+private struct LabelFolderSettings: View {
+    let hub: MailHub
+    /// Read so the list redraws when the pins change; writes go through the hub.
+    @AppStorage(SettingsKey.pinnedLabels) private var stored = PinnedLabels(names: PinnedLabels.defaultNames)
+
+    private var pinned: [String] { stored.names }
+    private var unpinned: [String] {
+        hub.availableLabels.filter { name in !pinned.contains(name) }
+    }
+
+    var body: some View {
+        Section {
+            List {
+                ForEach(pinned, id: \.self) { name in
+                    HStack {
+                        Label(name, systemImage: Mailbox.label(name).symbol)
+                        Spacer()
+                        Button("Unpin") { change { $0.unpin(name) } }
+                            .accessibilityLabel("Unpin \(name)")
+                    }
+                }
+                .onMove { source, destination in
+                    var names = pinned
+                    names.move(fromOffsets: source, toOffset: destination)
+                    save(PinnedLabels(names: names))
+                }
+                ForEach(unpinned, id: \.self) { name in
+                    HStack {
+                        Text(name).foregroundStyle(.secondary)
+                        Spacer()
+                        Button("Pin") { change { $0.pin(name) } }
+                            .accessibilityLabel("Pin \(name)")
+                    }
+                }
+            }
+            .frame(height: 140)
+            .accessibilityLabel("Label folders")
+        } header: {
+            Text("Label folders")
+        } footer: {
+            Text("Pinned Gmail labels appear in the sidebar. Drag to reorder. Unpinning only removes the folder from Postie.")
+        }
+        .task { await hub.loadAvailableLabels() }
+    }
+
+    private func change(_ edit: (inout PinnedLabels) -> Void) {
+        var labels = stored
+        edit(&labels)
+        save(labels)
+    }
+
+    private func save(_ labels: PinnedLabels) {
+        Task { await hub.setPinnedLabels(labels) }
+    }
+}
+
 #Preview("General settings") {
-    GeneralSettings()
+    GeneralSettings(hub: MailHub(accounts: AccountStore(vault: MemoryAccountVault()), persistsMail: false, syncsInBackground: false))
         .environment(UpdaterModel(startingUpdater: false))
         .scenePadding()
         .frame(width: 480, height: 290)
