@@ -28,9 +28,10 @@ struct MailCommands: Commands {
     @FocusedValue(\.mailActions) private var actions
     let updater: UpdaterModel
     @AppStorage(SettingsKey.messageTextSize) private var messageTextSize = MessageTextSize.defaultSize
+    @AppStorage(SettingsKey.pinnedLabels) private var pinned = PinnedLabels(names: PinnedLabels.defaultNames)
 
     /// ⌘1…⌘9 pick the first nine folders; any further folder simply has no shortcut.
-    private static func shortcut(forMailboxAt index: Int) -> KeyboardShortcut? {
+    nonisolated static func shortcut(forMailboxAt index: Int) -> KeyboardShortcut? {
         guard index < 9, let digit = String(index + 1).first else { return nil }
         return KeyboardShortcut(KeyEquivalent(digit), modifiers: .command)
     }
@@ -66,7 +67,7 @@ struct MailCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(actions?.refresh == nil)
             Divider()
-            ForEach(Array(Mailbox.system.enumerated()), id: \.element) { index, mailbox in
+            ForEach(Array(Mailbox.folders(pinned: pinned).enumerated()), id: \.element) { index, mailbox in
                 Toggle(isOn: Binding(
                     get: { actions?.currentMailbox == mailbox },
                     set: { _ in actions?.selectMailbox(mailbox) }

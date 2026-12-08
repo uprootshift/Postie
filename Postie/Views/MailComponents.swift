@@ -132,11 +132,12 @@ struct MailboxSidebar: View {
     @Binding var selection: Mailbox?
     /// Unread or draft counts to show next to a folder.
     let badges: [Mailbox: Int]
+    @AppStorage(SettingsKey.pinnedLabels) private var pinned = PinnedLabels(names: PinnedLabels.defaultNames)
 
     var body: some View {
         List(selection: $selection) {
             Section("Mailboxes") {
-                ForEach(Mailbox.system) { mailbox in
+                ForEach(Mailbox.folders(pinned: pinned)) { mailbox in
                     Label(mailbox.title, systemImage: mailbox.symbol)
                         .badge(badges[mailbox] ?? 0)
                         .tag(mailbox)

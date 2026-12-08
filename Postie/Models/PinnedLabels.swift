@@ -26,3 +26,8 @@ nonisolated struct PinnedLabels: RawRepresentable, Equatable, Sendable {
     /// The label folders to show after the system folders.
     var mailboxes: [Mailbox] { names.map(Mailbox.label) }
 }
+
+extension Mailbox {
+    /// Sidebar and menu order: the system folders, then the pinned labels.
+    static func folders(pinned: PinnedLabels) -> [Mailbox] { system + pinned.mailboxes }
+}
