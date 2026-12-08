@@ -1,6 +1,6 @@
 # F02 Phase 05: Sidebar label folders, pins and opening a label
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC1b, F02-AC2, F02-AC3c
 
@@ -23,11 +23,11 @@ Show the pinned label folders after Trash (default four), open one across accoun
 - Archive stays Inbox-only (`canArchive`, `GmailReaderStore.swift:257`); do not change it.
 
 ## Acceptance criteria
-- [ ] **F02-AC1b** GIVEN no stored pins WHEN the folder list is built THEN the order is Inbox, Drafts, Outbox, Sent, Archive, Junk, Trash, Messages, Services, Community, Notes; shortcut indices 0-6 are unchanged, Messages is ⌘8, Services ⌘9, Community and Notes have none → `MailboxFoldersTests/defaultOrderAndShortcuts`
-- [ ] **F02-AC1b** GIVEN no stored value, malformed text, or a stored list WHEN `PinnedLabels` is decoded THEN it yields the default, the default, or that list in order; encode then decode round-trips → `PinnedLabelsTests/defaultMalformedAndRoundTrip`
-- [ ] **F02-AC2** GIVEN two `HubAPI` accounts that both have "Services" threads WHEN `hub.changeMailbox(.label("Services"))` and refresh THEN `hub.conversations` is exactly those threads from both accounts, newest first, and `hub.mailbox.title == "Services"` → `MailHubTests/labelFolderMergesAccountsNewestFirst`
-- [ ] **F02-AC3c** GIVEN no account has the label WHEN the folder is shown THEN the empty-state title is "No conversations labelled <title>" with the label's symbol → `ListPlaceholderTests/labelFolderEmptyState`
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC1b** GIVEN no stored pins WHEN the folder list is built THEN the order is Inbox, Drafts, Outbox, Sent, Archive, Junk, Trash, Messages, Services, Community, Notes; shortcut indices 0-6 are unchanged, Messages is ⌘8, Services ⌘9, Community and Notes have none → `MailboxFoldersTests/defaultOrderAndShortcuts`
+- [x] **F02-AC1b** GIVEN no stored value, malformed text, or a stored list WHEN `PinnedLabels` is decoded THEN it yields the default, the default, or that list in order; encode then decode round-trips → `PinnedLabelsTests/defaultMalformedAndRoundTrip`
+- [x] **F02-AC2** GIVEN two `HubAPI` accounts that both have "Services" threads WHEN `hub.changeMailbox(.label("Services"))` and refresh THEN `hub.conversations` is exactly those threads from both accounts, newest first, and `hub.mailbox.title == "Services"` → `MailHubTests/labelFolderMergesAccountsNewestFirst`
+- [x] **F02-AC3c** GIVEN no account has the label WHEN the folder is shown THEN the empty-state title is "No conversations labelled <title>" with the label's symbol → `ListPlaceholderTests/labelFolderEmptyState`
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Models/PinnedLabels.swift` — value type (exists: no (new))
@@ -49,6 +49,10 @@ Show the pinned label folders after Trash (default four), open one across accoun
 1. Launch with `-PostieSelectionRegression`, system Dark or Light: sidebar shows the 11 items in the order above (label folders will be empty there). Selecting a label shows the empty state.
 
 ## Notes (written during the build)
+- AC2 passed on the first run: the hub already merges per-account folders, so only the `HubAPI` test double changed (opt-in `labelled`).
+- `MailCommands.shortcut(forMailboxAt:)` is `nonisolated static`. Plain internal made the test target fail with a bogus `'nonisolated'` error in `Tests/GmailTestSupport.swift` (compiler quirk, depends on file batching). New `@MainActor` test suites avoid a similar error.
+- Helpers: `Mailbox.folders(pinned:)` and `PinnedLabels.mailboxes` in `PinnedLabels.swift`; `ListPlaceholder.labelEmptyState(for:)` (now internal).
+- Manual check (sidebar order, empty state under `-PostieSelectionRegression`) not yet confirmed by Adam.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
