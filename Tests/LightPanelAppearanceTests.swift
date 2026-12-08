@@ -61,4 +61,19 @@ struct LightPanelAppearanceTests {
             #expect(isDark(panels.sidebar))
         }
     }
+
+    @Test("With the setting on the list and detail are light in a dark window")
+    func panelsAreLight() async throws {
+        try await show(lightPanels: true) { panels in
+            #expect(!isDark(panels.list))
+            #expect(!isDark(panels.detail))
+        }
+    }
+
+    @Test("With the setting on the sidebar stays dark in a dark window")
+    func sidebarStaysSystem() async throws {
+        try await show(lightPanels: true) { panels in
+            #expect(isDark(panels.sidebar))
+        }
+    }
 }

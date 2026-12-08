@@ -8,6 +8,7 @@ struct GmailInboxView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appearsActive) private var appearsActive
     @Environment(\.undoManager) private var undoManager
+    @AppStorage(SettingsKey.lightMessagePanels) private var lightMessagePanels = false
     @State private var screensAwake = true
     @State private var model: InboxModel
     @FocusState private var listIsFocused: Bool
@@ -57,9 +58,11 @@ struct GmailInboxView: View {
                                    showOutbox: { model.changeMailbox(.outbox); hub.dismissQueuedMessageNotice() },
                                    dismissQueued: hub.dismissQueuedMessageNotice)
                 }
+                .modifier(LightPanelAppearance(isOn: lightMessagePanels))
         } detail: {
             ConversationDetailView(model: model)
                 .navigationSplitViewColumnWidth(min: 420, ideal: 620)
+                .modifier(LightPanelAppearance(isOn: lightMessagePanels))
         }
         .navigationTitle(hub.mailbox.title)
         .searchable(text: $model.searchText, placement: .toolbar, prompt: "Search")
