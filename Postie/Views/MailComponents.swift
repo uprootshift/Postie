@@ -144,5 +144,6 @@ struct MailboxSidebar: View {
             }
         }
         .listStyle(.sidebar)
+        .accessibilityIdentifier("mailboxSidebar")
     }
 }

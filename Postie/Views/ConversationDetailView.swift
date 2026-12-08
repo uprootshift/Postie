@@ -68,6 +68,7 @@ struct ConversationDetailView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .accessibilityIdentifier("conversationDetail")
         .animation(reduceMotion ? nil : .easeOut(duration: 0.16), value: hub.isLoadingConversation(key))
         // Rapid keyboard navigation should switch directly, not stack outgoing conversations.
         .transaction(value: key) { transaction in

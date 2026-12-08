@@ -2,6 +2,7 @@ import SwiftUI
 
 enum SettingsKey {
     static let showsDockBadge = "showsDockBadge"
+    static let lightMessagePanels = "lightMessagePanels"
     static let messageTextSize = "messageTextSize"
     static let conversationListTextSize = "conversationListTextSize"
 }
@@ -142,6 +143,7 @@ private struct AccountRow: View {
 
 private struct GeneralSettings: View {
     @AppStorage(SettingsKey.showsDockBadge) private var showsDockBadge = true
+    @AppStorage(SettingsKey.lightMessagePanels) private var lightMessagePanels = false
     @AppStorage(SettingsKey.conversationListTextSize) private var listTextSize = ConversationListTextSize.defaultSize
     @Environment(UpdaterModel.self) private var updater
 
@@ -162,6 +164,7 @@ private struct GeneralSettings: View {
                 Text("Adjusts senders, subjects, previews, and metadata. Message body text size is controlled separately in View > Text Size.")
             }
             Toggle("Show unread count on the Dock icon", isOn: $showsDockBadge)
+            Toggle("Always show message list and messages in light mode", isOn: $lightMessagePanels)
             Toggle("Check for updates automatically", isOn: $updater.checksAutomatically)
         }
         .formStyle(.grouped)
