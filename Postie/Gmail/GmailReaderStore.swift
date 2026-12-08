@@ -95,6 +95,22 @@ final class GmailReaderStore {
         self.mailbox = mailbox
     }
 
+    /// Stops any running sync, leaving the folder and account state alone.
+    func cancelSync() { synchronizer?.cancel() }
+
+    /// Removes a folder's saved list from this account's cache. Nothing changes in Gmail.
+    func purgeCachedFolder(_ mailbox: Mailbox) async {
+        do { try await cache?.purge(mailbox: mailbox) }
+        catch { Log.cache.error("Could not remove a folder from the cache: \(error.localizedDescription)") }
+    }
+
+    /// The account's own (non-system) label names, or none if the account cannot list them.
+    func userLabelNames() async -> [String] {
+        guard let lister = api as? any GmailLabelListing else { return [] }
+        do { return try await lister.userLabels().filter { $0.type != "system" }.map(\.name) }
+        catch { return [] }
+    }
+
     func reset() {
         synchronizer?.cancel()
         resetMailbox()

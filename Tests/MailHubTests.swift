@@ -65,6 +65,17 @@ actor RecoveringAPI: GmailReading {
     func unreadInboxCount() async throws -> Int { 0 }
 }
 
+/// An account that lists these labels (system ones included, as Gmail does).
+actor LabelListingAPI: GmailReading, GmailLabelListing {
+    private let labels: [GmailLabel]
+    init(_ labels: [GmailLabel]) { self.labels = labels }
+    func mailbox(_ mailbox: Mailbox, pageToken: String?) async throws -> GmailPage { GmailPage(conversations: [], nextPageToken: nil) }
+    func conversation(id: String) async throws -> GmailConversation { throw GmailError.http(404) }
+    func unreadInboxCount() async throws -> Int { 0 }
+    func userLabels() async throws -> [GmailLabel] { labels }
+    func labelIDs() async throws -> [String: String] { [:] }
+}
+
 @Suite("Merged mailbox", .timeLimit(.minutes(1)))
 @MainActor
 struct MailHubTests {
@@ -76,7 +87,8 @@ struct MailHubTests {
         ])
     }
 
-    func makeHub(_ apis: [String: any GmailReading], order: [String]? = nil, calendarAccess: Set<String> = []) async -> MailHub {
+    func makeHub(_ apis: [String: any GmailReading], order: [String]? = nil, calendarAccess: Set<String> = [],
+                 cache: GmailCache? = nil, defaults: UserDefaults? = nil) async -> MailHub {
         let ids = order ?? apis.keys.sorted()
         let stored = ids.enumerated().map { index, id in
             StoredAccount(
@@ -91,7 +103,8 @@ struct MailHubTests {
             defaults: UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")!
         )
         accounts.restore()
-        let hub = MailHub(accounts: accounts, persistsMail: false, syncsInBackground: false) { apis[$0]! }
+        let hub = MailHub(accounts: accounts, persistsMail: false, syncsInBackground: false, cache: cache,
+                          defaults: defaults ?? UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")!) { apis[$0]! }
         await hub.reconcile()
         await hub.refresh()
         return hub
@@ -318,5 +331,71 @@ struct MailHubTests {
         #expect(hub.canArchive(key))
         #expect(await hub.archive(key))
         #expect(hub.conversations.map(\.key.threadID) == ["alza2"])
+    }
+
+    // MARK: Pinned labels
+
+    private func pinnedDefaults(_ names: [String]) -> UserDefaults {
+        let defaults = UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")!
+        defaults.set(PinnedLabels(names: names).rawValue, forKey: SettingsKey.pinnedLabels)
+        return defaults
+    }
+
+    private func cachedLabelHub(selecting: Bool) async throws -> (hub: MailHub, observer: GmailCache, apis: [String: HubAPI]) {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + ".sqlite")
+        let cache = try await GmailCache.open(at: url)
+        let observer = try await GmailCache.open(at: url)
+        let apis = [
+            "a": HubAPI([], labelled: ["Notes": [Self.conversation("a1", at: 100)]]),
+            "b": HubAPI([], labelled: ["Notes": [Self.conversation("b1", at: 200)]])
+        ]
+        let hub = await makeHub(apis, cache: cache, defaults: pinnedDefaults(["Notes", "Services"]))
+        hub.changeMailbox(.label("Notes"))
+        await hub.refresh()
+        if !selecting { hub.changeMailbox(.inbox) }
+        return (hub, observer, apis)
+    }
+
+    private func cachedNotes(_ observer: GmailCache) async throws -> [Bool] {
+        var found: [Bool] = []
+        for id in ["a", "b"] {
+            let session = try await observer.session(for: CachedGmailAccount(id: id, email: "\(id)@example.com"))
+            found.append(try await session.loadMailbox(.label("Notes")) != nil)
+        }
+        return found
+    }
+
+    @Test("Unpinning a label cancels sync, removes its cached rows for every account and changes nothing in Gmail")
+    func unpinCancelsSyncThenPurges() async throws {
+        let (hub, observer, apis) = try await cachedLabelHub(selecting: false)
+        #expect(try await cachedNotes(observer) == [true, true])
+        await hub.setPinnedLabels(PinnedLabels(names: ["Services"]))
+        #expect(try await cachedNotes(observer) == [false, false])
+        for api in apis.values {
+            #expect(await api.archived.isEmpty)
+            #expect(await api.trashed.isEmpty)
+        }
+        #expect(hub.pinnedLabels.names == ["Services"])
+    }
+
+    @Test("Unpinning the selected label returns to Inbox without an error")
+    func unpinSelectedLabelFallsBackToInbox() async throws {
+        let (hub, _, _) = try await cachedLabelHub(selecting: true)
+        #expect(hub.mailbox == .label("Notes"))
+        await hub.setPinnedLabels(PinnedLabels(names: ["Services"]))
+        #expect(hub.mailbox == .inbox)
+        #expect(hub.sessions.allSatisfy { $0.reader.mailboxError == nil })
+    }
+
+    @Test("Available labels merge the accounts' user labels with full paths, plus pins, and leave out system labels")
+    func availableLabelsMergeAccountsAndExcludeSystem() async {
+        let user = { (name: String) in GmailLabel(id: name, name: name, type: "user") }
+        let system = GmailLabel(id: "INBOX", name: "INBOX", type: "system")
+        let hub = await makeHub([
+            "a": LabelListingAPI([system, user("Projects/Notes"), user("Receipts")]),
+            "b": LabelListingAPI([system, user("receipts"), user("Travel")])
+        ], defaults: pinnedDefaults(["Offline"]))
+        await hub.loadAvailableLabels()
+        #expect(hub.availableLabels == ["Offline", "Projects/Notes", "Receipts", "Travel"])
     }
 }

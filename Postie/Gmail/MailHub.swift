@@ -133,15 +133,20 @@ final class MailHub {
     @ObservationIgnored private let persistsMail: Bool
     @ObservationIgnored private let syncsInBackground: Bool
     @ObservationIgnored private let makeAPI: (@MainActor (String) -> any GmailReading)?
+    @ObservationIgnored private let defaults: UserDefaults
+    /// User labels seen this session, for the picker when Gmail cannot be asked again.
+    private var foundLabels: [String] = []
 
     /// `makeAPI` supplies local mail; `cache` lets regression mode/tests use SQLite without opening the real database.
     init(accounts: AccountStore, persistsMail: Bool = true, syncsInBackground: Bool = true,
-         cache: GmailCache? = nil, outboxStore: OutboxStore? = nil, recoveryStore: DraftRecoveryStore? = nil, makeAPI: (@MainActor (String) -> any GmailReading)? = nil) {
+         cache: GmailCache? = nil, outboxStore: OutboxStore? = nil, recoveryStore: DraftRecoveryStore? = nil,
+         defaults: UserDefaults = .standard, makeAPI: (@MainActor (String) -> any GmailReading)? = nil) {
         self.accounts = accounts
         self.persistsMail = persistsMail
         self.syncsInBackground = syncsInBackground
         self.cache = cache
         self.makeAPI = makeAPI
+        self.defaults = defaults
         self.recoveryStore = recoveryStore ?? DraftRecoveryStore(root: persistsMail ? nil
             : URL.temporaryDirectory.appending(path: "PostieDraftRecovery-" + UUID().uuidString))
         isPreparing = persistsMail && cache == nil
@@ -244,6 +249,37 @@ final class MailHub {
 
     var sidebarBadges: [Mailbox: Int] {
         [.inbox: unreadInboxCount ?? 0, .drafts: draftCount + localDrafts.count, .outbox: outboxCount]
+    }
+
+    /// The label folders pinned in the sidebar.
+    var pinnedLabels: PinnedLabels {
+        PinnedLabels(rawValue: defaults.string(forKey: SettingsKey.pinnedLabels) ?? "") ?? PinnedLabels(names: PinnedLabels.defaultNames)
+    }
+
+    /// Labels the picker can offer: the pinned names and every user label seen this session, once each (ignoring case).
+    var availableLabels: [String] {
+        var seen: Set<String> = []
+        let unique = (pinnedLabels.names + foundLabels).filter { seen.insert($0.lowercased()).inserted }
+        return unique.sorted { $0.localizedCaseInsensitiveCompare($1) == .orderedAscending }
+    }
+
+    /// Asks every account for its labels. Accounts that cannot be asked add nothing.
+    func loadAvailableLabels() async {
+        var names: [String] = []
+        for session in sessions { names += await session.reader.userLabelNames() }
+        foundLabels = names
+    }
+
+    /// The only writer of the pinned labels. Unpinned folders stop syncing and lose their cached rows first,
+    /// so a half-finished sync cannot bring them back; nothing changes in Gmail.
+    func setPinnedLabels(_ labels: PinnedLabels) async {
+        let removed = pinnedLabels.names.filter { !labels.names.contains($0) }.map(Mailbox.label)
+        for session in sessions { session.reader.cancelSync() }
+        for session in sessions {
+            for folder in removed { await session.reader.purgeCachedFolder(folder) }
+        }
+        if removed.contains(mailbox) { changeMailbox(.inbox) }
+        defaults.set(labels.rawValue, forKey: SettingsKey.pinnedLabels)
     }
 
     func changeMailbox(_ mailbox: Mailbox) {
