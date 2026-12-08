@@ -1,16 +1,17 @@
 # Progress
 
 ## Now
-- Feature: none
+- Feature: F01
 - Phase: none
-- Branch: dev
-- Next step: /feature-spec "<idea>"
+- Branch: feature/F01-light-message-panels
+- Next step: /critique-spec F01
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SPEC | feature/F01-light-message-panels | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
