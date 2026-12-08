@@ -1,97 +1,109 @@
 # F01: Light message panels
 
 - **Status:** DRAFT
-- **Version:** v0.1
+- **Version:** v0.2
 - **Owner:** Adam Morris
 - **Branch:** feature/F01-light-message-panels
-- **Related:** fork-only (no upstream PR)
+- **Related:** fork-only (no upstream PR). Behaviour reference: Airmail (dark sidebar, light list and message, light toolbar).
 
 ## 1. Problem and outcome
-- **User story:** As a Postie user on a dark-mode Mac, I want the message list and the selected message to always look light so that mail (especially HTML mail designed for white backgrounds) reads as its sender intended, while the folder sidebar stays with the system appearance.
-- **Why now:** Personal preference for the fork; mail bodies are authored for light backgrounds.
-- **Success looks like:** With the setting on and the system in dark mode, the sidebar is dark and the message list and message panel are light. With it off, nothing changes.
+- **User story:** As a Postie user on a dark-mode Mac, I want the message list, the message and the toolbar over them to always look light so that mail (especially HTML mail designed for white backgrounds) reads as its sender intended, while the folder sidebar stays with the system appearance.
+- **Why now:** Personal preference for the fork.
+- **Success looks like:** With the setting on and the system in dark mode, the sidebar is dark; the message list, the message panel and the toolbar controls over them are light and legible. With the setting off, nothing changes.
 
 Terms: panel A = `MailboxSidebar`, panel B = `ConversationListView`, panel C = `ConversationDetailView` (all in `GmailInboxView`'s `NavigationSplitView`).
 
 ## 2. Scope
 ### In scope
-- A General settings toggle "Always show message list and messages in light mode", stored in UserDefaults, default off.
-- When on, panel B and panel C render with light appearance regardless of system appearance. This includes everything inside them: rows, search header, notices and banners, status tray (undo/queued cards), headers, calendar cards, attachments, outbox banner and the message body web view.
+- A General settings toggle "Always show message list and messages in light mode" (string-literal `Toggle` label), stored in UserDefaults, default off.
+- When on, panels B and C render with light appearance regardless of system appearance, including everything inside them: rows, search header, notices and banners, status tray (undo/queued cards), headers, calendar cards, attachments, outbox banner and the message body web view.
+- When on, the toolbar controls, title and search field that sit over panels B and C render light and are legible.
 
 ### Non-goals (explicitly NOT doing)
-- Panel A (sidebar), the window toolbar and the search field stay with the system appearance.
+- Panel A (sidebar) is never forced: it always follows the system appearance. If it conflicts with anything else in this spec, the sidebar wins.
 - Composer window and its editor, Settings window: unchanged.
-- No "always dark" option, no per-account or per-message choice, no change to how email HTML is styled beyond using the light scheme.
-- No new color themes or custom colors.
+- Menus, alerts, sheets, popovers, context menus and Quick Look follow the system appearance.
+- No "always dark" option, no per-account or per-message choice, no new themes or custom colors.
+- No special no-reload path for message bodies (see AC6).
 
 ## 3. Acceptance criteria
 
-**F01-AC1: Setting defaults to off**
-- GIVEN a fresh install or no stored value
-- WHEN the app reads the setting
-- THEN light mode is off and panels B and C follow the system appearance as today
+**F01-AC1: Default off**
+- GIVEN no stored value for the setting
+- WHEN the main window shows a mailbox with the system in dark mode
+- THEN panels B and C and the toolbar follow the system (dark), as today
 
 **F01-AC2: Panels B and C light when on**
-- GIVEN the setting is on and the system appearance is dark
+- GIVEN the setting is on and the system is dark
 - WHEN the main window shows a mailbox
-- THEN the message list and the message panel have a light effective appearance
+- THEN the list background and row text, and the message panel background and text, use light-mode system colors
 
 **F01-AC3: Sidebar unaffected**
-- GIVEN the setting is on and the system appearance is dark
+- GIVEN the setting is on and the system is dark
 - WHEN the main window shows a mailbox
-- THEN the folder sidebar and window toolbar keep the dark appearance
+- THEN the sidebar keeps its dark appearance (background, text, selection)
 
 **F01-AC4: Message body renders light**
-- GIVEN the setting is on and the system appearance is dark
+- GIVEN the setting is on and the system is dark
 - WHEN a message with HTML is opened
-- THEN the body document uses `color-scheme: light` and its web view has light appearance
+- THEN the body has a light background and the document uses `color-scheme: light`
 
 **F01-AC5: Overlays follow the panels**
 - GIVEN the setting is on and the system is dark
-- WHEN an undo or queued notice, error banner or outbox banner appears over panel B or C
-- THEN it renders with light appearance
+- WHEN an undo or queued notice (or a banner) appears over panel B or C
+- THEN it renders light
 
 **F01-AC6: Live toggle**
-- GIVEN the main window is open with a message selected
+- GIVEN the main window is open with a conversation selected
 - WHEN the user switches the setting on or off in Settings
-- THEN panels B and C change appearance immediately with no restart, and the selection and scroll position are kept
+- THEN panels B and C and the toolbar change appearance immediately with no restart; the mailbox is not refreshed, and the selection in panel B and the open conversation are kept. Message bodies may re-render (expanded quoted text may collapse, panel C may return to its top). This is accepted.
 
 **F01-AC7: Light system is a no-op**
 - GIVEN the system appearance is light
 - WHEN the setting is on or off
-- THEN nothing visibly changes and nothing breaks
+- THEN nothing visibly changes
+
+**F01-AC8: Toolbar legible (edge case)**
+- GIVEN the setting is on and the system is dark
+- WHEN the window is shown with a message list and a selected message
+- THEN toolbar buttons, the title and the search field are legible against the light panels beneath them
 
 ## 4. Approach (fit with the existing code)
-- **Design:** Add `SettingsKey.lightMessagePanels` (`Postie/Views/SettingsView.swift:3`) and a Toggle in `GeneralSettings` (line ~143) beside the dock-badge toggle. In `GmailInboxView` (`Postie/Views/GmailInboxView.swift:47-63`) read it with `@AppStorage` and apply a light color scheme to the content and detail columns only (not the sidebar). `HTMLMessageBody` already reads `\.colorScheme` (line 8) and sets the web view appearance (line ~251), so it follows once the environment is light.
-- **Mechanism risk:** `.environment(\.colorScheme, .light)` / `.preferredColorScheme` may not reach the AppKit-backed `List` (NSTableView) or may leak to the whole window. Fallback: an `NSViewRepresentable` setting `NSAppearance(named: .aqua)` on the column's hosting view, as `HTMLMessageBody` does for its web view. Decide in phase 1 by experiment.
-- **Impacted code:** `Postie/Views/SettingsView.swift`, `Postie/Views/GmailInboxView.swift`, possibly `Postie/Views/NativeListRowSizing.swift` (reaches the NSTableView), `Postie/Views/HTMLMessageBody.swift`. New: a small helper holding the preference key/logic so it is testable (SettingsView itself has no tests).
-- **Data / contracts:** one Bool in UserDefaults (`lightMessagePanels`, default false). No migration.
+- **Design:** Add `SettingsKey.lightMessagePanels` (`Postie/Views/SettingsView.swift:3`) and a literal-label `Toggle` in `GeneralSettings` (~line 164, modelled on the `showsDockBadge` toggle). New `LightPanelAppearance: ViewModifier` (`Postie/Views/LightPanelAppearance.swift`, new) taking `isOn`, applied in `GmailInboxView` (`Postie/Views/GmailInboxView.swift:47-63`) to the content column after its `.overlay` (so the status tray is included) and to the detail column; never to the sidebar. `HTMLMessageBody` already reads `\.colorScheme` (line 8) and sets the web view appearance (~line 251), so bodies follow.
+- **Mechanism (decided by phase-1 spike, recorded in §8):** try a SwiftUI colour-scheme override on the two columns first. If it doesn't reach the AppKit-backed `List` or the toolbar, or leaks to the sidebar, set `NSAppearance(named: .aqua)` on the AppKit ancestors of the content and detail columns (the arranged subviews of the `NSSplitView`), resetting to `nil` when off; never on the sidebar's ancestor. The toolbar sits at window level: the spike must find a way to make its controls over B and C light without darkening/lightening the sidebar (for example `toolbar` colour-scheme modifiers or per-item appearance). If the toolbar can't be made light without changing the sidebar, keep the sidebar system and report back (decision for Adam).
+- **Impacted code:** `Postie/Views/SettingsView.swift`, `Postie/Views/GmailInboxView.swift`, `Postie/Views/LightPanelAppearance.swift` (new), possibly `Postie/Views/NativeListRowSizing.swift` and `Postie/Views/HTMLMessageBody.swift`; `Postie/Localizable.xcstrings` (Xcode adds the toggle label).
+- **Data / contracts:** one Bool in UserDefaults, `lightMessagePanels`, default false. No migration.
 - **Dependencies:** none.
-- **Alternatives considered:** whole-window `preferredColorScheme(.light)`: rejected, sidebar must follow the system. Always-on without a setting: rejected by the user.
+- **Alternatives considered:** whole-window `preferredColorScheme(.light)`: rejected, sidebar must follow the system. Always-on: rejected by the user. A no-reload web view update via JavaScript: rejected, re-render is acceptable.
 
 ## 5. Norms and safeguards
-- **Conventions:** `SettingsKey` constants, `@AppStorage`, `String(localized:)` for the toggle label (add to `Postie/Localizable.xcstrings`), Swift Testing. Match the nearest example: `showsDockBadge` toggle.
-- **Security / privacy:** none; no data leaves the device.
-- **Performance budget:** toggling must not reload the mailbox or reset selection.
-- **Upstream fit:** fork-only; keep the diff small anyway.
+- **Conventions:** `SettingsKey` constants, `@AppStorage`, Swift Testing, literal `Toggle` label like `showsDockBadge`. Add `accessibilityIdentifier("mailboxSidebar")` and `("conversationDetail")` beside the existing `"conversationList"` (`ConversationListView.swift:82`) for tests.
+- **Security / privacy:** none.
+- **Performance budget:** toggling must not trigger `hub.refresh()` or reset selection.
+- **Upstream fit:** fork-only; keep the diff small.
 
 ## 6. Verification matrix
+Priority rule: the sidebar staying with the system outranks a green test. A hosted-UI test that fails only because of the environment does not block the gate if the manual check passes.
+
+Hosted tests go in a new `@Suite(.serialized, .timeLimit(.minutes(1)))` file (new `LightPanelAppearanceTests`). Reuse the setup from `ConversationListLayoutTests` (`SelectionRegressionMail().makeHub()`, `.defaultAppStorage(suite)`, `NSHostingView` in an `NSWindow`) with `window.appearance = NSAppearance(named: .darkAqua)`; no text-size wait loop. The assertion style (`effectiveAppearance` vs a rendered-colour check) is chosen after the spike.
 
 | AC | Verification | Test / check | Runs in |
 |---|---|---|---|
-| F01-AC1 | Unit test | new `LightMessagePanelsTests` (default value via suite) | phase gate |
-| F01-AC2 | Unit test | hosted `GmailInboxView` per `ConversationListLayoutTests` pattern; assert list/detail `effectiveAppearance` is aqua under forced dark window | phase gate |
-| F01-AC3 | Unit test | same host; sidebar view `effectiveAppearance` stays darkAqua | phase gate |
-| F01-AC4 | Unit test | `EmailHTMLTests`: `document(_, dark: false)` emits `color-scheme: light` (existing helper); plus AC2 host check | phase gate |
-| F01-AC5 | Manual check | system dark, setting on: trigger archive (undo notice) and an error banner; both light | ship |
-| F01-AC6 | Manual check | toggle in Settings with a message open; selection and scroll kept | ship |
-| F01-AC7 | Manual check | system light: toggle both ways | ship |
+| F01-AC1 | Hosted test | empty suite: list, detail follow the dark window | phase gate |
+| F01-AC2 | Hosted test + manual | setting on: list and detail light (identifier lookup) | phase gate, ship |
+| F01-AC3 | Hosted test + manual | setting on: sidebar (`mailboxSidebar`) still dark | phase gate, ship |
+| F01-AC4 | Hosted test + manual | open HTML message: web view `appearance` is aqua; newsletter shows white background | phase gate, ship |
+| F01-AC5 | Manual check | harness steps below | ship |
+| F01-AC6 | Manual check | harness steps below | ship |
+| F01-AC7 | Manual check | system Light, toggle both ways: no visible change | ship |
+| F01-AC8 | Manual check | spike and ship: toolbar buttons, title, search legible over light panels | spike, ship |
 
-Note: `ConversationListLayoutTests/insertedNotification` is a known baseline failure; hosted-UI tests may be flaky in this environment.
+Manual steps (no mailbox needed): launch a Debug build with `-PostieSelectionRegression`, set system appearance to Dark, enable the setting in Settings > General. (1) Sidebar dark, list and message light, toolbar legible. (2) Archive the first row with ⌃⌘A: the undo card over the list has a light background and dark text. (3) With a thread open, toggle the setting off and on: appearance changes at once, selection and open thread are kept. (4) Switch system to Light and toggle: no change.
 
 ## 7. Open questions
-- [ ] Does a SwiftUI environment override reach the NSTableView-backed list and avoid leaking to the sidebar? (Adam/Claude, phase 1 spike)
-- [ ] Should "dark" quoted-history or inline images get any special treatment? Assumed no. (Adam, before phase 2)
+- [ ] Can the toolbar be lightened without affecting the sidebar on macOS 26? (spike; if not, Adam decides)
+- [ ] Does a SwiftUI override reach the NSTableView-backed list, or is the AppKit appearance route needed? (spike)
 
 ## 8. Decision log
-- 2026-12-08 v0.1 — initial draft. Decisions: setting default off; whole panel C; overlays go light; fork-only.
+- 2026-12-08 v0.1: initial draft. Setting default off; whole panel C; overlays light; fork-only.
+- 2026-12-08 v0.2: after critique round 1. Toolbar goes light too (as Airmail). Message bodies may re-render on toggle. Sidebar staying system outranks test success. Added AC8, helper `ViewModifier`, new test suite, manual harness steps, non-goal for menus/alerts/popovers.
