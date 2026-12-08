@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F02
-- Phase: 01
+- Phase: 02
 - Branch: feature/F02-gmail-label-folders
 - Next step: /tdd
 - Blockers: none
@@ -11,7 +11,7 @@
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | PLANNED | feature/F02-gmail-label-folders | |
+| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | BUILDING | feature/F02-gmail-label-folders | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -33,7 +33,7 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 | Phase | Title | Status | Commits |
 |---|---|---|---|
-| 01 | mailbox-label-case | TODO | |
+| 01 | mailbox-label-case | DONE | 463cbc4..a7a267e |
 | 02 | label-api | TODO | |
 | 03 | sync-membership | TODO | |
 | 04 | sync-missing-labels | TODO | |
@@ -44,3 +44,4 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
 - 2026-12-08: F02 decomposed into 7 phases (plan(F02): phases).
+- 2026-12-08: F02 phase 01 done. `Mailbox.label(String)` with stable raw values, titles and icons; `Mailbox.system` replaces `allCases`. Verifier PHASE COMPLETE.

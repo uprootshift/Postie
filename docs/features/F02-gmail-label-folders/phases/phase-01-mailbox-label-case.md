@@ -1,6 +1,6 @@
 # F02 Phase 01: Mailbox model with label case
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC1a
 
@@ -21,11 +21,11 @@ Give `Mailbox` a `label(String)` case with stable raw values, titles and icons, 
 - Sidebar or menu showing labels (phase 05), label ID lookup (phase 02), sync membership (phase 03), pins (phase 05).
 
 ## Acceptance criteria
-- [ ] **F02-AC1a** GIVEN the system folders and a label WHEN `rawValue` and `init?(rawValue:)` are used THEN system raw values equal today's strings (`Inbox`, `Drafts`, `Outbox`, `Sent`, `Archive`, `Junk`, `Trash`) and round-trip; `.label("Notes").rawValue == "label:Notes"` round-trips; `Mailbox(rawValue: "label:")` and unknown strings are nil → `MailboxTests/rawValuesAreStableAndRoundTrip`
-- [ ] **F02-AC1a** GIVEN `Mailbox.system` WHEN listed THEN it is the seven system folders in today's order → `MailboxTests/systemFoldersKeepTheirOrder`
-- [ ] **F02-AC1a** GIVEN the four default names (any case) and another label WHEN `symbol` and `title` are read THEN the four get the four outline symbols above, the other gets `tag`, and the title is the label name → `MailboxTests/labelTitlesAndSymbols`
-- [ ] Characterization: all existing tests pass unchanged after `allCases` becomes `system` (the diff in `GmailAPITests` and `GmailUnreadCountTests` is only that rename)
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC1a** GIVEN the system folders and a label WHEN `rawValue` and `init?(rawValue:)` are used THEN system raw values equal today's strings (`Inbox`, `Drafts`, `Outbox`, `Sent`, `Archive`, `Junk`, `Trash`) and round-trip; `.label("Notes").rawValue == "label:Notes"` round-trips; `Mailbox(rawValue: "label:")` and unknown strings are nil → `MailboxTests/rawValuesAreStableAndRoundTrip`
+- [x] **F02-AC1a** GIVEN `Mailbox.system` WHEN listed THEN it is the seven system folders in today's order → `MailboxTests/systemFoldersKeepTheirOrder`
+- [x] **F02-AC1a** GIVEN the four default names (any case) and another label WHEN `symbol` and `title` are read THEN the four get the four outline symbols above, the other gets `tag`, and the title is the label name → `MailboxTests/labelTitlesAndSymbols`
+- [x] Characterization: all existing tests pass unchanged after `allCases` becomes `system` (the diff in `GmailAPITests` and `GmailUnreadCountTests` is only that rename)
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Models/MailModels.swift` — enum change (exists: yes)
@@ -47,6 +47,10 @@ Give `Mailbox` a `label(String)` case with stable raw values, titles and icons, 
 1. None (no visible change). Launch with `-PostieSelectionRegression`: sidebar still shows the seven folders.
 
 ## Notes (written during the build)
+- Characterization tests (463cbc4) passed immediately, as intended; the label assertions were then added RED against a stub that returned empty strings for labels, and went green with the real implementation.
+- `Mailbox` is now `Hashable, Identifiable, Sendable, RawRepresentable` (no `String` raw type, no `CaseIterable`). `init?(rawValue:)` accepts `label:<name>` with a non-empty name; the associated value is stored exactly as given. Symbol lookup lowercases the name.
+- `GmailAPI.threads` (`.label` returns an empty page) and `belongs(to:)` (`.label` is false) are inert stubs. Phase 02 replaces the first; phase 03 renames and fills the second (`belongs(to:labelMap:)`).
+- Manual check done by screenshot of the Debug harness: the sidebar still shows the seven system folders. Verifier: PHASE COMPLETE. Gate: only the two baseline failures red.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
