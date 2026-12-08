@@ -12,8 +12,9 @@ struct GmailSyncTests {
         return try await cache.session(for: account)
     }
 
-    private func seed(_ session: GmailCacheSession, folders: [Mailbox: GmailPage], checkpoint: String = "100") async throws {
-        try await session.applySync(GmailSyncBatch(snapshots: folders, expectedHistoryID: nil, historyID: checkpoint))
+    private func seed(_ session: GmailCacheSession, folders: [Mailbox: GmailPage], checkpoint: String = "100",
+                      labelMap: [String: String] = [:]) async throws {
+        try await session.applySync(GmailSyncBatch(snapshots: folders, labelMap: labelMap, expectedHistoryID: nil, historyID: checkpoint))
     }
 
     @Test("Initial sync captures a baseline before the snapshot and replays intervening arrivals")
@@ -67,6 +68,72 @@ struct GmailSyncTests {
         #expect(archived.labelIDs == ["STARRED", "Label_custom"])
         #expect(archived.messages.map(\.body) == full.messages.map(\.body))
         #expect(archived.messages.allSatisfy { $0.bodyLoaded })
+    }
+
+    @Test("A thread gaining or losing a label moves in and out of that label folder")
+    func labelGainAndLossUpdatesFolder() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        try await seed(cache, folders: [
+            .inbox: GmailPage(conversations: [try relabeled("a", labels: ["INBOX"]), try relabeled("b", labels: ["INBOX", "Label_7"])], nextPageToken: nil),
+            notes: GmailPage(conversations: [try relabeled("b", labels: ["INBOX", "Label_7"])], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.labelMapResult = .success(["notes": "Label_7"])
+        api.histories = [.success(syncHistory(ids: ["a", "b"], checkpoint: "101"))]
+        api.metadataResults["a"] = .success(try relabeled("a", labels: ["INBOX", "Label_7"]))
+        api.metadataResults["b"] = .success(try relabeled("b", labels: ["INBOX"]))
+        try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
+        #expect(try await cache.loadMailbox(notes)?.conversations.map(\.id) == ["a"])
+        #expect(Set(try await cache.loadMailbox(.inbox)?.conversations.map(\.id) ?? []) == ["a", "b"])
+    }
+
+    @Test("A trashed thread that carries the label stays out of the label folder")
+    func trashedLabelledThreadStaysOutOfFolder() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [], nextPageToken: nil),
+                                       notes: GmailPage(conversations: [try relabeled("a", labels: ["Label_7"])], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.labelMapResult = .success(["notes": "Label_7"])
+        api.histories = [.success(syncHistory(ids: ["a"], checkpoint: "101"))]
+        api.metadataResults["a"] = .success(try relabeled("a", labels: ["Label_7", "TRASH"]))
+        try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
+        #expect(try await cache.loadMailbox(notes)?.conversations.isEmpty == true)
+    }
+
+    @Test("The first sync after relaunch keeps label folder threads")
+    func relaunchSyncKeepsLabelFolderThreads() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        let thread = try relabeled("a", labels: ["INBOX", "Label_7"])
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [thread], nextPageToken: nil),
+                                       notes: GmailPage(conversations: [thread], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.labelMapResult = .success(["notes": "Label_7"])
+        api.histories = [.success(syncHistory(ids: ["a"], checkpoint: "101"))]
+        api.metadataResults["a"] = .success(try relabeled("a", labels: ["INBOX", "Label_7", "STARRED"]))
+        try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
+        #expect(try await cache.loadMailbox(notes)?.conversations.map(\.id) == ["a"])
+    }
+
+    @Test("A failed label list fails the sync and keeps every cached label row")
+    func failedLabelListKeepsRows() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        let thread = try relabeled("a", labels: ["INBOX", "Label_7"])
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [thread], nextPageToken: nil),
+                                       notes: GmailPage(conversations: [thread], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.labelMapResult = .failure(GmailError.http(503))
+        api.histories = [.success(syncHistory(ids: ["a"], checkpoint: "101"))]
+        api.metadataResults["a"] = .success(thread)
+        await #expect(throws: GmailError.http(503)) { try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox) }
+        #expect(try await cache.loadMailbox(notes)?.conversations.map(\.id) == ["a"])
+        #expect(try await cache.historyID() == "100")
     }
 
     @Test("Permanent thread deletion cascades through cached messages and folder membership")
@@ -374,7 +441,9 @@ private nonisolated func syncHistory(ids: [String], checkpoint: String, token: S
 }
 
 @MainActor
-private final class SyncTestAPI: GmailSyncReading {
+private final class SyncTestAPI: GmailSyncReading, GmailLabelListing {
+    var labelMapResult: Result<[String: String], Error> = .success([:])
+    var labelListCalls = 0
     var baseline = "100"
     var pages: [Mailbox: [Result<GmailPage, Error>]] = [:]
     var histories: [Result<GmailHistoryPage, Error>] = []
@@ -416,6 +485,8 @@ private final class SyncTestAPI: GmailSyncReading {
     }
     @MainActor func conversation(id: String) async throws -> GmailConversation { try GmailFixtures.conversation(id) }
     @MainActor func unreadInboxCount() async throws -> Int { 42 }
+    @MainActor func userLabels() async throws -> [GmailLabel] { [] }
+    @MainActor func labelIDs() async throws -> [String: String] { labelListCalls += 1; return try labelMapResult.get() }
 
     func waitForHistory() async {
         if pending != nil { return }

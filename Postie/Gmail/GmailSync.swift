@@ -65,6 +65,8 @@ nonisolated struct GmailSyncBatch: Sendable {
     var snapshots: [Mailbox: GmailPage] = [:]
     var conversations: [GmailConversation] = []
     var deletedThreadIDs: Set<String> = []
+    /// Lowercased label name to this account's label ID, for deciding label folder membership.
+    var labelMap: [String: String] = [:]
     let expectedHistoryID: String?
     var historyID: String
 }
@@ -77,12 +79,14 @@ nonisolated struct GmailSyncBatch: Sendable {
 final class GmailSyncCoordinator {
     private let api: any GmailSyncReading
     private let cache: GmailCacheSession
+    private let labelLister: (any GmailLabelListing)?
     private var running: Task<Void, Error>?
     private var operation = Generation()
 
     init(api: any GmailSyncReading, cache: GmailCacheSession) {
         self.api = api
         self.cache = cache
+        labelLister = api as? any GmailLabelListing
     }
 
     func cancel() {
@@ -139,6 +143,7 @@ final class GmailSyncCoordinator {
                 batch.conversations = fetched.conversations
                 batch.deletedThreadIDs = fetched.deleted
                 batch.historyID = changes.checkpoint
+                batch.labelMap = try await labelMap(for: mailbox)
                 try Task.checkCancellation()
                 try await cache.applySync(batch)
             } else {
@@ -176,8 +181,20 @@ final class GmailSyncCoordinator {
         batch.conversations = Array(merged.values)
         batch.deletedThreadIDs = old.deleted.subtracting(Set(changed.conversations.map(\.id))).union(changed.deleted)
         batch.historyID = replay.checkpoint
+        batch.labelMap = try await labelMap(for: mailbox)
         try Task.checkCancellation()
         try await cache.applySync(batch)
+    }
+
+    /// Read after the snapshots so a label created in between is in the map. Only needed when a label folder is involved.
+    private func labelMap(for mailbox: Mailbox) async throws -> [String: String] {
+        guard let labelLister else { return [:] }
+        var involved = false
+        if case .label = mailbox { involved = true }
+        if !involved {
+            involved = try await cache.cachedMailboxes().contains { if case .label = $0 { true } else { false } }
+        }
+        return involved ? try await labelLister.labelIDs() : [:]
     }
 
     @concurrent
@@ -238,14 +255,16 @@ final class GmailSyncCoordinator {
 }
 
 extension GmailConversation {
-    nonisolated func belongs(to mailbox: Mailbox) -> Bool {
+    nonisolated func belongs(to mailbox: Mailbox, labelMap: [String: String]) -> Bool {
         switch mailbox {
         case .inbox: labelIDs.contains("INBOX")
         case .drafts: labelIDs.contains("DRAFT")
         case .sent: labelIDs.contains("SENT")
         case .junk: labelIDs.contains("SPAM")
         case .trash: labelIDs.contains("TRASH")
-        case .outbox, .label: false
+        case .outbox: false
+        case .label(let name):
+            labelMap[name.lowercased()].map { labelIDs.contains($0) } == true && labelIDs.isDisjoint(with: ["SPAM", "TRASH"])
         case .archive:
             labelIDs.isDisjoint(with: ["INBOX", "DRAFT", "SPAM", "TRASH"])
                 && messages.contains { $0.labelIDs.isDisjoint(with: ["INBOX", "SENT", "DRAFT", "SPAM", "TRASH"]) }

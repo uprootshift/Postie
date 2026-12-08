@@ -358,7 +358,7 @@ actor GmailCache {
                 let exists = try Bool.fetchOne(db, sql: "SELECT EXISTS(SELECT 1 FROM threads WHERE accountID = ? AND id = ?)",
                                               arguments: [accountID, conversation.id])!
                 // Stay a partial cache: don't store unrelated folders' mail.
-                if exists || folders.contains(where: { conversation.belongs(to: $0) }) {
+                if exists || folders.contains(where: { conversation.belongs(to: $0, labelMap: batch.labelMap) }) {
                     try Self.upsert(conversation, accountID: accountID, db: db)
                 }
             }
@@ -368,7 +368,7 @@ actor GmailCache {
             for id in affected.subtracting(batch.deletedThreadIDs) {
                 guard let conversation = try Self.conversation(db, accountID: accountID, id: id) else { continue }
                 try db.execute(sql: "DELETE FROM folderEntries WHERE accountID = ? AND threadID = ?", arguments: [accountID, id])
-                for folder in folders where conversation.belongs(to: folder) {
+                for folder in folders where conversation.belongs(to: folder, labelMap: batch.labelMap) {
                     try db.execute(sql: "INSERT INTO folderEntries(accountID, mailbox, threadID, position) VALUES (?, ?, ?, 0)",
                                    arguments: [accountID, folder.rawValue, id])
                 }
