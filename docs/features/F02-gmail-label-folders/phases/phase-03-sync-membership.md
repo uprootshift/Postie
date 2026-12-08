@@ -1,6 +1,6 @@
 # F02 Phase 03: Sync membership: label folders stay correct
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC5, F02-AC9
 
@@ -23,12 +23,12 @@ Make incremental sync keep label folders correct by carrying the account's label
 - Hub, sidebar, pins, unpin purge (later phases). Do not add the `purge(mailbox:)` hook yet.
 
 ## Acceptance criteria
-- [ ] **F02-AC5** GIVEN cached Inbox and "Notes" WHEN history reports a thread gaining, then another losing the Notes label THEN after the sync the first appears in Notes and the second is gone, and Inbox is unchanged → `GmailSyncTests/labelGainAndLossUpdatesFolder`
-- [ ] **F02-AC5** GIVEN a thread with the Notes label that is also TRASH WHEN synced THEN it is not in Notes → `GmailSyncTests/trashedLabelledThreadStaysOutOfFolder`
-- [ ] **F02-AC9** GIVEN Inbox and "Notes" cached and no map loaded yet WHEN an Inbox incremental sync changes a thread that carries Notes THEN the thread is still in Notes → `GmailSyncTests/relaunchSyncKeepsLabelFolderThreads`
-- [ ] (spec §4) GIVEN a label folder missing from the map and not snapshotted WHEN `applySync` runs THEN its rows are purged; a folder in `batch.snapshots` keeps its (even empty) row → `GmailCacheTests/missingLabelFolderIsPurgedUnlessSnapshotted`
-- [ ] (spec §4) GIVEN `labelIDs()` throws WHEN the sync runs THEN the sync fails and every cached label row still exists → `GmailSyncTests/failedLabelListKeepsRows`
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC5** GIVEN cached Inbox and "Notes" WHEN history reports a thread gaining, then another losing the Notes label THEN after the sync the first appears in Notes and the second is gone, and Inbox is unchanged → `GmailSyncTests/labelGainAndLossUpdatesFolder`
+- [x] **F02-AC5** GIVEN a thread with the Notes label that is also TRASH WHEN synced THEN it is not in Notes → `GmailSyncTests/trashedLabelledThreadStaysOutOfFolder`
+- [x] **F02-AC9** GIVEN Inbox and "Notes" cached and no map loaded yet WHEN an Inbox incremental sync changes a thread that carries Notes THEN the thread is still in Notes → `GmailSyncTests/relaunchSyncKeepsLabelFolderThreads`
+- [x] (spec §4) GIVEN a label folder missing from the map and not snapshotted WHEN `applySync` runs THEN its rows are purged; a folder in `batch.snapshots` keeps its (even empty) row → `GmailCacheTests/missingLabelFolderIsPurgedUnlessSnapshotted`
+- [x] (spec §4) GIVEN `labelIDs()` throws WHEN the sync runs THEN the sync fails and every cached label row still exists → `GmailSyncTests/failedLabelListKeepsRows`
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Gmail/GmailSync.swift` — batch field, `belongs(to:labelMap:)`, coordinator reads the map (exists: yes)
@@ -46,6 +46,9 @@ Make incremental sync keep label folders correct by carrying the account's label
 1. None (no UI yet).
 
 ## Notes (written during the build)
+- `applySync` also evaluates membership while seeding: tests that seed a label folder via `applySync` must pass `labelMap` (the test `seed` helper now takes one), or the rows are emptied.
+- `trashedLabelledThreadStaysOutOfFolder` passed before the production change (no label was a member at all); it is now a real guard on the SPAM/TRASH rule.
+- Use the class form for Test (one) (`-only-testing:PostieTests/GmailSyncTests`); a method name without `()` matched zero tests and reported success.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
