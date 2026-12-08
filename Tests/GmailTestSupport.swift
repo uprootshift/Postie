@@ -30,6 +30,9 @@ nonisolated enum GmailFixtures {
         return try! JSONSerialization.data(withJSONObject: object)
     }
 
+    /// A `labels.list` body: two system labels and two user labels (one nested).
+    static let labelList = #"{"labels":[{"id":"INBOX","name":"INBOX","type":"system"},{"id":"CATEGORY_PROMOTIONS","name":"CATEGORY_PROMOTIONS","type":"system"},{"id":"Label_7","name":"Services","type":"user"},{"id":"Label_9","name":"Projects/Archive","type":"user"}]}"#
+
     static func conversation(_ id: String, includeBody: Bool = true) throws -> GmailConversation {
         try JSONDecoder().decode(GmailThreadResource.self, from: thread(id)).conversation(includeBody: includeBody)
     }
@@ -54,6 +57,9 @@ actor FixtureTransport: GmailTransport {
         let url = request.url!
         if url.path.hasSuffix("/labels/INBOX") {
             return GmailHTTPResponse(data: Data(#"{"id":"INBOX","messagesUnread":1234}"#.utf8), statusCode: 200)
+        }
+        if url.path.hasSuffix("/labels") {
+            return GmailHTTPResponse(data: Data(GmailFixtures.labelList.utf8), statusCode: 200)
         }
         if url.path.hasSuffix("/threads") {
             return GmailHTTPResponse(data: Data(#"{"threads":[{"id":"a1","snippet":"List &amp; snippet"},{"id":"a1"},{"id":"deleted"}],"nextPageToken":"next +/="}"#.utf8), statusCode: 200)

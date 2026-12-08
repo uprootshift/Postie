@@ -12,6 +12,19 @@ nonisolated protocol GmailSearching: GmailReading {
     func search(_ query: String, in mailbox: Mailbox?, pageToken: String?) async throws -> GmailPage
 }
 
+nonisolated struct GmailLabel: Decodable, Sendable, Equatable {
+    let id: String
+    let name: String
+    let type: String?
+}
+
+/// The account's own labels. Label IDs differ per account, so a name is resolved here before listing.
+nonisolated protocol GmailLabelListing: Sendable {
+    func userLabels() async throws -> [GmailLabel]
+    /// Lowercased full label name to ID.
+    func labelIDs() async throws -> [String: String]
+}
+
 nonisolated protocol GmailAttachmentLoading: Sendable {
     func attachmentData(_ attachment: MailAttachment) async throws -> Data
 }
@@ -60,7 +73,7 @@ nonisolated struct GmailURLTransport: GmailTransport {
 }
 
 // Reads are GETs; the only writes are archive and trash. Parsing and networking run off the UI actor.
-actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, GmailDrafting, GmailSignatureLoading, GmailContactLoading, GmailAttachmentLoading, GoogleCalendarReading {
+actor GmailAPI: GmailSyncReading, GmailSearching, GmailLabelListing, GmailMutating, GmailSending, GmailDrafting, GmailSignatureLoading, GmailContactLoading, GmailAttachmentLoading, GoogleCalendarReading {
     private let transport: any GmailTransport
     private let accessToken: @MainActor @Sendable () async throws -> String
     /// Waits between retries of a rate-limited request.
@@ -71,6 +84,8 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
     private var inFlight = 0
     private var pausedUntil = ContinuousClock.now
     private var waiting: [(id: UUID, continuation: CheckedContinuation<Void, Error>)] = []
+    /// Loaded on first use and kept for the life of this instance.
+    private var loadedLabels: [GmailLabel]?
 
     init(transport: any GmailTransport = GmailURLTransport(), retryDelays: [TimeInterval] = [2, 5, 12, 30],
          networkRetryDelays: [TimeInterval] = [1],
@@ -183,7 +198,10 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
         case .archive:
             // Gmail has no ARCHIVE label: use received mail outside the other system folders.
             terms.append("-in:inbox -in:sent -in:drafts -in:spam -in:trash")
-        case .label: return GmailPage(conversations: [], nextPageToken: nil)
+        case .label(let name):
+            // An unknown label never widens a listing or search to the whole mailbox.
+            guard let id = try await labelIDs()[name.lowercased()] else { return GmailPage(conversations: [], nextPageToken: nil) }
+            query.append(URLQueryItem(name: "labelIds", value: id))
         case .outbox, nil: break
         }
         if let search { terms.append(search) }
@@ -217,6 +235,19 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
         }
         try Task.checkCancellation()
         return GmailPage(conversations: conversations, nextPageToken: page.nextPageToken?.isEmpty == false ? page.nextPageToken : nil)
+    }
+
+    func userLabels() async throws -> [GmailLabel] {
+        if let loadedLabels { return loadedLabels }
+        struct Body: Decodable, Sendable { let labels: [GmailLabel]? }
+        let body: Body = try await get(path: "labels", query: [URLQueryItem(name: "fields", value: "labels(id,name,type)")])
+        let labels = (body.labels ?? []).filter { $0.type == "user" }
+        loadedLabels = labels
+        return labels
+    }
+
+    func labelIDs() async throws -> [String: String] {
+        Dictionary(try await userLabels().map { ($0.name.lowercased(), $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 
     func unreadInboxCount() async throws -> Int {
