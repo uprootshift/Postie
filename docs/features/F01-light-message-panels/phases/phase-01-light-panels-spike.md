@@ -1,6 +1,6 @@
 # F01 Phase 01: Setting and light panels B and C (mechanism spike)
 
-- **Status:** IN-PROGRESS
+- **Status:** BLOCKED (manual check failed: sidebar lightens, toolbar areas unreadable; see Notes)
 - **Spec:** docs/features/F01-light-message-panels/spec.md (v0.3)
 - **Covers:** F01-AC1, F01-AC2, F01-AC3
 
@@ -52,6 +52,7 @@ Add the setting and make the message list and message panel light while the side
 - AC1 passed immediately (it pins current default behaviour: characterization). AC3 passed trivially until the mutation check (modifier on sidebar -> red), then reverted.
 - Anchor view must apply in `viewDidMoveToWindow`; applying only in `updateNSView`/`viewDidMoveToSuperview` runs before the split view is reachable.
 - Toolbar feasibility (NOT built, NOT verified visually): the toolbar is window-level (`MailToolbar`: New/Refresh as `.navigation`, the rest `.primaryAction`, plus `.searchable(placement: .toolbar)`). NSAppearance on the split items doesn't reach it. Candidates for phase 02: `.toolbarColorScheme(.light, for: .windowToolbar)` on the split view (risk: may also change controls over the sidebar side), or per-item appearance. Needs a look at the running app; the open question in spec §7 stays open until phase 02/manual check.
+- MANUAL CHECK FAILED (Adam, system Dark, setting on): the sidebar becomes a lighter grey (must stay dark grey), and the toolbar/title area over the list and over the message pane is unreadable in light; Adam wants those areas to stay dark. Likely causes (unverified, I could not view the running app): the split-item wrappers extend under the toolbar, so aqua on them lightens the toolbar region; and the sidebar's glass/material samples its lighter neighbour or the shared split view. Next: find an appearance scope narrower than the wrapper (the inner hosting view/list and detail content, below the toolbar) and a way to keep toolbar areas and sidebar on the system appearance; needs visual iteration.
 - Gate: Build ok; Test (all) red only for `GmailSendingTests/mimeStructure` and `ConversationListLayoutTests/insertedNotification` (baseline).
 
 ## Done when

@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F01
-- Phase: 01 (IN-PROGRESS)
+- Phase: 01 (BLOCKED: manual check failed)
 - Branch: feature/F01-light-message-panels
 - Next step: /tdd
 - Blockers: none
