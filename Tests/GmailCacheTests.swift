@@ -27,6 +27,22 @@ struct GmailCacheTests {
         #expect(try await session.unreadCount() == 42)
     }
 
+    @Test("Purging a folder removes only that folder's rows")
+    func purgeRemovesOnlyThatFolder() async throws {
+        let cache = try await GmailCache.inMemory()
+        let session = try await cache.session(for: CachedGmailAccount(id: "a", email: "a@example.com"))
+        let other = try await cache.session(for: CachedGmailAccount(id: "b", email: "b@example.com"))
+        let page = GmailPage(conversations: [try GmailFixtures.conversation("a1")], nextPageToken: "next")
+        _ = try await session.savePage(page, mailbox: .label("Notes"), refreshing: true)
+        _ = try await session.savePage(page, mailbox: .inbox, refreshing: true)
+        _ = try await other.savePage(page, mailbox: .label("Notes"), refreshing: true)
+        try await session.purge(mailbox: .label("Notes"))
+        #expect(try await session.loadMailbox(.label("Notes")) == nil)
+        #expect(try await session.loadMailbox(.inbox)?.conversations.map(\.id) == ["a1"])
+        #expect(try await other.loadMailbox(.label("Notes"))?.conversations.map(\.id) == ["a1"])
+        #expect(try await session.cachedMailboxes() == [.inbox])
+    }
+
     @Test("Metadata refresh updates labels while preserving bodies by message ID")
     func metadataMerge() async throws {
         let cache = try await GmailCache.inMemory()

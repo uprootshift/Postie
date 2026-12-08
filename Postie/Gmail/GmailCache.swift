@@ -58,6 +58,8 @@ nonisolated struct GmailCacheSession: Sendable {
     func contacts(matching query: String, limit: Int = 500) async throws -> [DirectoryContact] {
         try await cache.contacts(matching: query, limit: limit, session: self)
     }
+    /// Removes this folder's cached list and paging state. Threads and messages stay.
+    func purge(mailbox: Mailbox) async throws { try await cache.purge(mailbox: mailbox, session: self) }
     func invalidate() async { await cache.invalidate(self) }
 }
 
@@ -185,6 +187,16 @@ actor GmailCache {
         let saved = try await database.read { try Self.mailbox($0, accountID: session.accountID, mailbox: mailbox) }
         try check(session)
         return saved
+    }
+
+    fileprivate func purge(mailbox: Mailbox, session: GmailCacheSession) async throws {
+        try check(session)
+        try await database.write { db in
+            for table in ["folderEntries", "folderState"] {
+                try db.execute(sql: "DELETE FROM \(table) WHERE accountID = ? AND mailbox = ?",
+                               arguments: [session.accountID, mailbox.rawValue])
+            }
+        }
     }
 
     fileprivate func savePage(_ page: GmailPage, mailbox: Mailbox, refreshing: Bool,
