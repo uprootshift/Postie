@@ -1,3 +1,34 @@
+# Critique: F01 Light message panels (spec v0.2) — Round 2 — 2026-12-08
+
+**Score:** READY WITH CAVEATS
+**Summary:** v0.2 fixes every Round 1 issue. AC6 now accepts body re-render, AC2 no longer depends on the mechanism, there is a dedicated hosted suite, the helper is a named `ViewModifier` applied after `.overlay`, and the fallback ancestor and reset-to-`nil` are both specified. I re-checked the cited paths and lines and they are accurate: `SettingsKey` at SettingsView.swift:3, the `showsDockBadge` Toggle at :164, the split view at GmailInboxView.swift:47-63, `.overlay` at :53, `\.colorScheme` at HTMLMessageBody.swift:8, `view.appearance` at :251, `color-scheme` CSS at :101, the `conversationList` identifier at ConversationListView.swift:82, and ⌃⌘A at MailCommands.swift:110. Nothing blocks. Four gaps would make the builder guess: AC4's test has no HTML fixture to open, the modifier could reset panel state through view identity, AC8 has no defined outcome if the spike fails, and no section says where the preference is read.
+
+## Resolved from Round 1
+All 11 issues are resolved: AC6 vs reload (Option A), mechanism-neutral AC2, the new hosted suite with dark window and identifiers, the toolbar legibility check (now AC8), the AC4 web-view assertion, the named `ViewModifier` after `.overlay`, the fallback ancestor plus `nil` reset, the menus/alerts non-goal, the literal `Toggle` label, the harness manual steps, and the overlay ordering. All three Round 1 questions are answered in §8 (toolbar goes light, bodies may re-render, mechanism decided by spike).
+
+## Issues
+- 🟡 [§6 AC4] The hosted test has to "open HTML message", but `SelectionRegressionMail` has only two plain-text threads (`thread(_:subject:order:)`, SelectionRegressionMail.swift:137). It has no `htmlBody`, and the manual harness has no HTML message either. The "newsletter shows white background" step therefore needs a live account, which contradicts "Manual steps (no mailbox needed)". → In the test, insert a fixture first: `mail.insertConversation(GmailConversation(... messages: [GmailMessage(..., htmlBody: "<p style=\"background:#fff\">Hi</p>")]))`, then `await hub.refresh()`, select it the way `ConversationListLayoutTests` does (lines 46-51), wait for `hub.openConversation(for:)`, find the `EmailWebView` in the host's subviews, and assert `appearance?.name == .aqua`. For the manual check, write "with a real account: open any HTML newsletter → white body background" and label it as the only manual step that needs a mailbox.
+- 🟡 [§4 Design, AC6] Nothing forbids `LightPanelAppearance` from branching (`if isOn { content.environment(...) } else { content }`). A branch changes view identity on toggle. SwiftUI would then rebuild `ConversationListView` and `ConversationDetailView`, reset their `@State`, recreate the `NSTableView` (losing panel B's scroll position and focus), and restart the `.task`s inside the columns. → Add to §4: "The modifier must keep a stable view structure: no `if`/`switch` on `isOn`. SwiftUI route: read `@Environment(\.colorScheme)` from outside and apply `.environment(\.colorScheme, isOn ? .light : systemScheme)`. AppKit route: an `NSViewRepresentable` that sets or clears the ancestor's `appearance` in `updateNSView`." Optionally extend AC6 with "panel B's scroll position is kept".
+- 🟡 [§3 AC8, §7 Q1] AC8 is unconditional, but §4 allows the spike to end with "the toolbar can't be made light without changing the sidebar → report back". That outcome leaves AC8 unmet, and nothing says what ships instead. → Add one line to §8 or AC8: "If the spike shows the toolbar can't go light without affecting the sidebar, the build stops after phase 1 until Adam picks: (a) ship with a system-appearance toolbar and drop AC8, or (b) drop the feature." The builder then knows the phase-1 gate is a hard stop, not a judgment call.
+- 🟢 [§4 Design] The spec says the modifier takes `isOn` but never says where the Bool comes from. `GmailInboxView` has no `@AppStorage` today. → "Add `@AppStorage(SettingsKey.lightMessagePanels) private var lightMessagePanels = false` to `GmailInboxView`." The hosted tests' `.defaultAppStorage(preferences)` and `preferences.set(true, forKey:)` then work as they do in `ConversationListLayoutTests:60`.
+- 🟢 [§6 AC6] AC6's "selection kept, no refresh" is cheap to automate in the same hosted test, and it is the part most likely to break silently. → Add a hosted case: select row 0, record `model`/`hub` selection and `hub.mailboxVersion`, then run `preferences.set(true, ...)` and lay out. Expect the same selection and an unchanged `mailboxVersion`. Keep the visual half manual.
+- 🟢 [§6 Manual steps, AC5] AC5 covers "undo or queued notice (or a banner)", but the steps only exercise the undo card. → Add: "(2b) Regression menu → Reject Next Archive or Trash, then ⌃⌘A: the failure notice/banner over the list is light." Otherwise state that queued notices and banners are covered by code review because they sit inside the modified columns.
+- 🟢 [§6 Manual steps] The harness's Settings window writes the toggle to the Debug app's standard `UserDefaults` (bundle `amorris.Postie`), so the setting carries over into normal Debug launches. → Add "(5) Turn the setting off again when done."
+
+## Questions for the author
+1. If the spike can only make the toolbar light by making the whole window light (which also lightens the sidebar), should the feature ship with a dark toolbar over light panels, or not ship at all?
+2. Should panel B's scroll position be a requirement in AC6? v0.1 had it and v0.2 dropped it. It costs nothing if the stable-identity rule above is adopted.
+
+## Revision checklist
+- [ ] §6 AC4: HTML fixture via `insertConversation` in the hosted test; mark the newsletter step as needing a real account
+- [ ] §4: stable view structure rule for `LightPanelAppearance` (no branching on `isOn`)
+- [ ] AC8 / §8: define the stop-and-decide outcome if the toolbar can't go light
+- [ ] §4: name the `@AppStorage` in `GmailInboxView`
+- [ ] §6: add hosted AC6 check (selection and `mailboxVersion` unchanged after toggle)
+- [ ] §6 manual: add the banner/failure step via "Reject Next Archive or Trash"; reset the setting at the end
+
+---
+
 # Critique: F01 Light message panels (spec v0.1) — Round 1 — 2026-12-08
 
 **Score:** NOT READY

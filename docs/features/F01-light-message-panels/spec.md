@@ -1,7 +1,7 @@
 # F01: Light message panels
 
-- **Status:** DRAFT
-- **Version:** v0.2
+- **Status:** APPROVED
+- **Version:** v0.3
 - **Owner:** Adam Morris
 - **Branch:** feature/F01-light-message-panels
 - **Related:** fork-only (no upstream PR). Behaviour reference: Airmail (dark sidebar, light list and message, light toolbar).
@@ -56,7 +56,7 @@ Terms: panel A = `MailboxSidebar`, panel B = `ConversationListView`, panel C = `
 **F01-AC6: Live toggle**
 - GIVEN the main window is open with a conversation selected
 - WHEN the user switches the setting on or off in Settings
-- THEN panels B and C and the toolbar change appearance immediately with no restart; the mailbox is not refreshed, and the selection in panel B and the open conversation are kept. Message bodies may re-render (expanded quoted text may collapse, panel C may return to its top). This is accepted.
+- THEN panels B and C and the toolbar change appearance immediately with no restart; the mailbox is not refreshed, and the selection in panel B and the open conversation are kept. Panel B keeps its scroll position (the modifier must keep a stable view structure: no `if isOn` branching that rebuilds the columns). Message bodies may re-render (expanded quoted text may collapse, panel C may return to its top). This is accepted.
 
 **F01-AC7: Light system is a no-op**
 - GIVEN the system appearance is light
@@ -70,7 +70,7 @@ Terms: panel A = `MailboxSidebar`, panel B = `ConversationListView`, panel C = `
 
 ## 4. Approach (fit with the existing code)
 - **Design:** Add `SettingsKey.lightMessagePanels` (`Postie/Views/SettingsView.swift:3`) and a literal-label `Toggle` in `GeneralSettings` (~line 164, modelled on the `showsDockBadge` toggle). New `LightPanelAppearance: ViewModifier` (`Postie/Views/LightPanelAppearance.swift`, new) taking `isOn`, applied in `GmailInboxView` (`Postie/Views/GmailInboxView.swift:47-63`) to the content column after its `.overlay` (so the status tray is included) and to the detail column; never to the sidebar. `HTMLMessageBody` already reads `\.colorScheme` (line 8) and sets the web view appearance (~line 251), so bodies follow.
-- **Mechanism (decided by phase-1 spike, recorded in §8):** try a SwiftUI colour-scheme override on the two columns first. If it doesn't reach the AppKit-backed `List` or the toolbar, or leaks to the sidebar, set `NSAppearance(named: .aqua)` on the AppKit ancestors of the content and detail columns (the arranged subviews of the `NSSplitView`), resetting to `nil` when off; never on the sidebar's ancestor. The toolbar sits at window level: the spike must find a way to make its controls over B and C light without darkening/lightening the sidebar (for example `toolbar` colour-scheme modifiers or per-item appearance). If the toolbar can't be made light without changing the sidebar, keep the sidebar system and report back (decision for Adam).
+- **Mechanism (decided by phase-1 spike, recorded in §8):** try a SwiftUI colour-scheme override on the two columns first. If it doesn't reach the AppKit-backed `List` or the toolbar, or leaks to the sidebar, set `NSAppearance(named: .aqua)` on the AppKit ancestors of the content and detail columns (the arranged subviews of the `NSSplitView`), resetting to `nil` when off; never on the sidebar's ancestor. The toolbar sits at window level: the spike must find a way to make its controls over B and C light without darkening/lightening the sidebar (for example `toolbar` colour-scheme modifiers or per-item appearance). If the toolbar can't be made light without changing the sidebar, stop after phase 1 and report back; Adam decides (ship with a dark toolbar, or not ship). The sidebar stays system regardless.
 - **Impacted code:** `Postie/Views/SettingsView.swift`, `Postie/Views/GmailInboxView.swift`, `Postie/Views/LightPanelAppearance.swift` (new), possibly `Postie/Views/NativeListRowSizing.swift` and `Postie/Views/HTMLMessageBody.swift`; `Postie/Localizable.xcstrings` (Xcode adds the toggle label).
 - **Data / contracts:** one Bool in UserDefaults, `lightMessagePanels`, default false. No migration.
 - **Dependencies:** none.
@@ -100,6 +100,8 @@ Hosted tests go in a new `@Suite(.serialized, .timeLimit(.minutes(1)))` file (ne
 
 Manual steps (no mailbox needed): launch a Debug build with `-PostieSelectionRegression`, set system appearance to Dark, enable the setting in Settings > General. (1) Sidebar dark, list and message light, toolbar legible. (2) Archive the first row with ⌃⌘A: the undo card over the list has a light background and dark text. (3) With a thread open, toggle the setting off and on: appearance changes at once, selection and open thread are kept. (4) Switch system to Light and toggle: no change.
 
+Test notes (from critique round 2): `SelectionRegressionMail` has no HTML message; the AC4 test inserts one via `insertConversation` with an `htmlBody`, and the newsletter manual check needs a real account. Add an automated AC6 check (selection and `mailboxVersion` unchanged after a toggle) and a banner step to the manual checks. Turn the setting off after manual testing. Name the `@AppStorage` property in `GmailInboxView`.
+
 ## 7. Open questions
 - [ ] Can the toolbar be lightened without affecting the sidebar on macOS 26? (spike; if not, Adam decides)
 - [ ] Does a SwiftUI override reach the NSTableView-backed list, or is the AppKit appearance route needed? (spike)
@@ -107,3 +109,4 @@ Manual steps (no mailbox needed): launch a Debug build with `-PostieSelectionReg
 ## 8. Decision log
 - 2026-12-08 v0.1: initial draft. Setting default off; whole panel C; overlays light; fork-only.
 - 2026-12-08 v0.2: after critique round 1. Toolbar goes light too (as Airmail). Message bodies may re-render on toggle. Sidebar staying system outranks test success. Added AC8, helper `ViewModifier`, new test suite, manual harness steps, non-goal for menus/alerts/popovers.
+- 2026-12-08 v0.3: critique round 2 was READY WITH CAVEATS; Adam waived further critique and APPROVED. Caveats folded in: stable view structure, stop-after-phase-1 if toolbar can't go light, test notes.

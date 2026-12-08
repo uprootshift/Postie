@@ -2,16 +2,16 @@
 
 ## Now
 - Feature: F01
-- Phase: none
+- Phase: 01
 - Branch: feature/F01-light-message-panels
-- Next step: /critique-spec F01
+- Next step: /tdd
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SPEC | feature/F01-light-message-panels | |
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | PLANNED | feature/F01-light-message-panels | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -28,5 +28,16 @@ Spec: docs/features/F01-ai-summary/spec.md
 | 02 | toolbar-action | IN-PROGRESS | |
 -->
 
+## F01 — light-message-panels
+Spec: docs/features/F01-light-message-panels/spec.md
+
+| Phase | Title | Status | Commits |
+|---|---|---|---|
+| 01 | light-panels-spike | TODO | |
+| 02 | light-toolbar | TODO | |
+| 03 | body-and-overlays | TODO | |
+| 04 | live-toggle-and-polish | TODO | |
+
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-08 F01: critique waived (round 2 READY WITH CAVEATS), spec APPROVED v0.3, decomposed into 4 phases
