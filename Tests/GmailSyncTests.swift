@@ -227,7 +227,7 @@ struct GmailSyncTests {
         api.histories = [.success(syncHistory(ids: ["a"], checkpoint: "101"))]
         api.metadataResults["a"] = .success(try relabeled("a", labels: ["INBOX"]))
         try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
-        #expect(api.labelListCalls <= 1)
+        #expect(api.labelListCalls == 1)
         #expect(api.mailboxCalls.isEmpty)
         #expect(try await cache.loadMailbox(notes) == nil)
     }
