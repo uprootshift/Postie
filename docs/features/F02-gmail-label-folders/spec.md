@@ -1,6 +1,6 @@
 # F02: Gmail label folders in the sidebar
 
-- **Status:** IN-REVIEW
+- **Status:** APPROVED
 - **Version:** v0.4
 - **Owner:** Adam Morris
 - **Branch:** feature/F02-gmail-label-folders
@@ -121,3 +121,4 @@ Tests use `FixtureTransport` (only for the `labels.list` request shape and reque
 - 2026-12-08 v0.2: after critique round 1. Adam: pinned labels always shown (empty if absent); unpin purges the local cache only; nested labels pickable, full path in the sidebar; label folders go AFTER Trash so no existing shortcut moves (replaces "renumber to sidebar order"). Decided `Mailbox.label(String)` shape, batch-carried label IDs, missing/stale label rules, `GmailLabelListing`, `PinnedLabels` storage. Added AC7 (unpin purge) and AC8 (deleted label).
 - 2026-12-08 v0.3: after critique round 2. Adam: the label map lives in `GmailAPI`; trashing from a label folder stays allowed; picker offline = pinned names plus labels found this session. Added: unresolved requested label writes an empty snapshot (sync terminates), full map in every batch with purge of unresolved folders (relaunch bug, new AC9), SPAM/TRASH excluded from membership, `MailHub.setPinnedLabels` as the only writer with cancel-then-purge, mid-session label deletion handling, test fakes named, label empty state text.
 - 2026-12-08 v0.4: after critique round 3. Adam: drop the "not pinned" filter in `rebuild` (cancel-then-purge is enough). Fixed: purge exempts folders in `batch.snapshots` and the open unresolved label is re-snapshotted empty every `perform` (AC3 refreshes twice); map read after snapshots; `labelIDs()` failure fails the sync with no purge; coordinator casts to `GmailLabelListing`; `belongs(to:labelMap:)`; `MailboxSidebar` reads pins itself; named the reader-cancel and `purge(mailbox:)` hooks.
+- 2026-12-08 v0.4 APPROVED by Adam. Critique round 3 was NOT READY on one self-inflicted conflict, which v0.4 fixes; further critique waived.

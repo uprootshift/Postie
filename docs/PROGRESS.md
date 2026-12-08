@@ -4,14 +4,14 @@
 - Feature: F02
 - Phase: none
 - Branch: feature/F02-gmail-label-folders
-- Next step: approve F02 or /critique-spec F02 (round 3)
+- Next step: /spec-build F02 (phase plan)
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) in the sidebar between Sent and Archive | SPEC | feature/F02-gmail-label-folders | |
+| F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) in the sidebar between Sent and Archive | APPROVED | feature/F02-gmail-label-folders | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
