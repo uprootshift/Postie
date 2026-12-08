@@ -177,6 +177,9 @@ private struct LabelFolderSettings: View {
     /// Read so the list redraws when the pins change; writes go through the hub.
     @AppStorage(SettingsKey.pinnedLabels) private var stored = PinnedLabels(names: PinnedLabels.defaultNames)
 
+    /// The list shows every row so the whole Settings form scrolls, not the list inside it.
+    private static let rowHeight: CGFloat = 28
+
     private var pinned: [String] { stored.names }
     private var unpinned: [String] {
         hub.availableLabels.filter { name in !pinned.contains(name) }
@@ -207,7 +210,8 @@ private struct LabelFolderSettings: View {
                     }
                 }
             }
-            .frame(height: 140)
+            .scrollDisabled(true)
+            .frame(height: max(Self.rowHeight * 4, Self.rowHeight * CGFloat(pinned.count + unpinned.count)))
             .accessibilityLabel("Label folders")
         } header: {
             Text("Label folders")
