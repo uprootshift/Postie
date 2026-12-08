@@ -1,6 +1,6 @@
 # F02 Phase 06: Pin logic and purge on unpin
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC4a, F02-AC7
 
@@ -22,12 +22,12 @@ Add the single writer for pins, the picker's label source, and the purge-and-fal
 - Anything that changes Gmail: unpinning touches the local cache only.
 
 ## Acceptance criteria
-- [ ] **F02-AC4a** GIVEN a pinned list WHEN a label is pinned, one unpinned and "Notes" moved above "Messages" THEN the list reflects exactly that order, duplicates that differ only by case are rejected, and encode then decode keeps the order → `PinnedLabelsTests/pinUnpinAndMove`
-- [ ] **F02-AC4a** GIVEN two accounts with user labels (including "Projects/Notes") and system labels WHEN `hub.availableLabels` is read THEN it lists the merged, de-duplicated user labels with full paths plus the pinned names, and no system labels → `MailHubTests/availableLabelsMergeAccountsAndExcludeSystem`
-- [ ] **F02-AC7** GIVEN a cached label folder with threads WHEN it is unpinned THEN the sync is cancelled first, its `folderState` and `folderEntries` rows are gone for every account, and no mutating Gmail call is made → `MailHubTests/unpinCancelsSyncThenPurges`
-- [ ] **F02-AC7** GIVEN the selected folder is that label WHEN it is unpinned THEN `hub.mailbox == .inbox` and `mailboxError` is nil → `MailHubTests/unpinSelectedLabelFallsBackToInbox`
-- [ ] `GmailCacheSession.purge(mailbox:)` removes only that key's rows → `GmailCacheTests/purgeRemovesOnlyThatFolder`
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC4a** GIVEN a pinned list WHEN a label is pinned, one unpinned and "Notes" moved above "Messages" THEN the list reflects exactly that order, duplicates that differ only by case are rejected, and encode then decode keeps the order → `PinnedLabelsTests/pinUnpinAndMove`
+- [x] **F02-AC4a** GIVEN two accounts with user labels (including "Projects/Notes") and system labels WHEN `hub.availableLabels` is read THEN it lists the merged, de-duplicated user labels with full paths plus the pinned names, and no system labels → `MailHubTests/availableLabelsMergeAccountsAndExcludeSystem`
+- [x] **F02-AC7** GIVEN a cached label folder with threads WHEN it is unpinned THEN the sync is cancelled first, its `folderState` and `folderEntries` rows are gone for every account, and no mutating Gmail call is made → `MailHubTests/unpinCancelsSyncThenPurges`
+- [x] **F02-AC7** GIVEN the selected folder is that label WHEN it is unpinned THEN `hub.mailbox == .inbox` and `mailboxError` is nil → `MailHubTests/unpinSelectedLabelFallsBackToInbox`
+- [x] `GmailCacheSession.purge(mailbox:)` removes only that key's rows → `GmailCacheTests/purgeRemovesOnlyThatFolder`
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Models/PinnedLabels.swift` — operations (exists: yes, from phase 05)
@@ -46,6 +46,11 @@ Add the single writer for pins, the picker's label source, and the purge-and-fal
 1. None (logic only; the UI check is phase 07).
 
 ## Notes (written during the build)
+- Phase 07 must call `await hub.loadAvailableLabels()` before showing the picker; `hub.availableLabels` is pinned names plus labels found by that call. It is not live.
+- `MailHub.init` gained `defaults: UserDefaults = .standard`; `hub.pinnedLabels` reads `SettingsKey.pinnedLabels` from it. The Settings UI must write only via `setPinnedLabels(_:)`.
+- Extra reader methods: `cancelSync()`, `purgeCachedFolder(_:)`, `userLabelNames()`.
+- Tests don't observe cancel-before-purge directly (order is by code). Optional later test.
+- Two earlier full runs showed Outbox/DraftRecovery/`MailHubTests/sending` failures; two later full runs showed only the baseline `insertedNotification` failure. Cause of the transient failures not found.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
