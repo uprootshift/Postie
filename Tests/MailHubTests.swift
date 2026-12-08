@@ -5,6 +5,8 @@ import Testing
 /// A Gmail account that serves fixed mail and records what is done to it.
 actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading {
     private(set) var mail: [GmailConversation]
+    /// Threads served for a label folder, by label name; none unless a test asks.
+    private let labelled: [String: [GmailConversation]]
     private(set) var archived: [String] = []
     private(set) var trashed: [String] = []
     private(set) var sent: [OutgoingMessage] = []
@@ -13,10 +15,14 @@ actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading
     private var calendarResult: Result<GoogleCalendarStatus?, GmailError> = .success(nil)
     private(set) var calendarQueries: [String] = []
 
-    init(_ mail: [GmailConversation]) { self.mail = mail }
+    init(_ mail: [GmailConversation], labelled: [String: [GmailConversation]] = [:]) {
+        self.mail = mail
+        self.labelled = labelled
+    }
 
     func mailbox(_ mailbox: Mailbox, pageToken: String?) async throws -> GmailPage {
-        GmailPage(conversations: mailbox == .inbox ? mail : [], nextPageToken: nil)
+        if case .label(let name) = mailbox { return GmailPage(conversations: labelled[name] ?? [], nextPageToken: nil) }
+        return GmailPage(conversations: mailbox == .inbox ? mail : [], nextPageToken: nil)
     }
     func conversation(id: String) async throws -> GmailConversation {
         guard let found = mail.first(where: { $0.id == id }) else { throw GmailError.http(404) }
@@ -118,6 +124,22 @@ struct MailHubTests {
         ])
         #expect(hub.unreadInboxCount == 2)
         #expect(hub.loadedCount == 3)
+    }
+
+    @Test("A label folder lists that label's threads from every account, newest first")
+    func labelFolderMergesAccountsNewestFirst() async {
+        let hub = await makeHub([
+            "a": HubAPI([], labelled: ["Services": [Self.conversation("a1", at: 100), Self.conversation("a2", at: 300)]]),
+            "b": HubAPI([Self.conversation("inbox-only", at: 500)], labelled: ["Services": [Self.conversation("b1", at: 200)]])
+        ])
+        hub.changeMailbox(.label("Services"))
+        await hub.refresh()
+        #expect(hub.conversations.map(\.key) == [
+            ConversationKey(accountID: "a", threadID: "a2"),
+            ConversationKey(accountID: "b", threadID: "b1"),
+            ConversationKey(accountID: "a", threadID: "a1")
+        ])
+        #expect(hub.mailbox.title == "Services")
     }
 
     @Test("Identical thread IDs in two accounts stay separate conversations")
