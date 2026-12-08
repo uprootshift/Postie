@@ -181,6 +181,57 @@ struct GmailSyncTests {
         #expect(try await cache.loadMailbox(.inbox)?.nextPageToken == "older")
     }
 
+    @Test("A requested label the account lacks finishes on every sync and keeps its empty row")
+    func unresolvedRequestedLabelFinishesTwice() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [], nextPageToken: nil)])
+        let api = SyncTestAPI()
+        api.histories = [.success(syncHistory(ids: [], checkpoint: "101")), .success(syncHistory(ids: [], checkpoint: "102"))]
+        let coordinator = GmailSyncCoordinator(api: api, cache: cache)
+        for _ in 0..<2 {
+            try await coordinator.synchronize(mailbox: notes)
+            #expect(try await cache.loadMailbox(notes)?.conversations.isEmpty == true)
+        }
+        #expect(!api.mailboxCalls.contains(notes))
+    }
+
+    @Test("A rebuild drops a label folder whose label was deleted and still syncs the rest")
+    func rebuildSurvivesDeletedLabel() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        let thread = try relabeled("a", labels: ["INBOX", "Label_7"])
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [thread], nextPageToken: nil),
+                                       notes: GmailPage(conversations: [thread], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.baseline = "200"
+        api.histories = [.failure(GmailError.http(404)), .success(syncHistory(ids: [], checkpoint: "205"))]
+        api.pages[.inbox] = [.success(GmailPage(conversations: [try relabeled("a", labels: ["INBOX"])], nextPageToken: nil))]
+        api.metadataResults["a"] = .success(try relabeled("a", labels: ["INBOX"]))
+        try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
+        #expect(try await cache.loadMailbox(.inbox)?.conversations.map(\.id) == ["a"])
+        #expect(try await cache.loadMailbox(notes) == nil)
+        #expect(try await cache.historyID() == "205")
+    }
+
+    @Test("A label deleted mid-session costs at most one label reload and is purged")
+    func midSessionDeletedLabelIsPurged() async throws {
+        let cache = try await session()
+        let notes = Mailbox.label("Notes")
+        let thread = try relabeled("a", labels: ["INBOX", "Label_7"])
+        try await seed(cache, folders: [.inbox: GmailPage(conversations: [thread], nextPageToken: nil),
+                                       notes: GmailPage(conversations: [thread], nextPageToken: nil)],
+             labelMap: ["notes": "Label_7"])
+        let api = SyncTestAPI()
+        api.histories = [.success(syncHistory(ids: ["a"], checkpoint: "101"))]
+        api.metadataResults["a"] = .success(try relabeled("a", labels: ["INBOX"]))
+        try await GmailSyncCoordinator(api: api, cache: cache).synchronize(mailbox: .inbox)
+        #expect(api.labelListCalls <= 1)
+        #expect(api.mailboxCalls.isEmpty)
+        #expect(try await cache.loadMailbox(notes) == nil)
+    }
+
     @Test("Expired history rebuilds loaded folders and reconciles older cached threads before checkpoint replacement")
     func expiredHistory() async throws {
         let cache = try await session()

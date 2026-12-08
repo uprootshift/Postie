@@ -135,7 +135,10 @@ final class GmailSyncCoordinator {
                 // Drafts are always re-listed: deleting one elsewhere is easy to miss in history, and the list is short.
                 var needsSnapshot = mailbox == .drafts
                 if !needsSnapshot { needsSnapshot = try await cache.loadMailbox(mailbox) == nil }
-                if mailbox != .outbox, needsSnapshot {
+                if mailbox != .outbox, await isUnresolvedLabel(mailbox) {
+                    // Re-snapshot every time: without a snapshot the purge would delete the row and synchronize would never finish.
+                    batch.snapshots[mailbox] = GmailPage(conversations: [], nextPageToken: nil)
+                } else if mailbox != .outbox, needsSnapshot {
                     batch.snapshots[mailbox] = try await api.mailbox(mailbox, pageToken: nil)
                 }
                 Log.sync.info("Incremental sync: \(changedIDs.count, privacy: .public) changed threads (\(changes.ids.count, privacy: .public) in history)")
@@ -167,7 +170,11 @@ final class GmailSyncCoordinator {
         if mailbox != .outbox { mailboxes.insert(mailbox) }
         for folder in mailboxes.sorted(by: { $0.rawValue < $1.rawValue }) {
             try Task.checkCancellation()
-            batch.snapshots[folder] = try await api.mailbox(folder, pageToken: nil)
+            if folder == mailbox, await isUnresolvedLabel(folder) {
+                batch.snapshots[folder] = GmailPage(conversations: [], nextPageToken: nil)
+            } else {
+                batch.snapshots[folder] = try await api.mailbox(folder, pageToken: nil)
+            }
         }
         // Reconcile all previously loaded threads, not just the newest snapshot page.
         // Absence from one page is never evidence of account-wide deletion.
@@ -182,8 +189,19 @@ final class GmailSyncCoordinator {
         batch.deletedThreadIDs = old.deleted.subtracting(Set(changed.conversations.map(\.id))).union(changed.deleted)
         batch.historyID = replay.checkpoint
         batch.labelMap = try await labelMap(for: mailbox)
+        // A cached label folder whose label is gone is not snapshotted, so applySync purges it.
+        for folder in batch.snapshots.keys where folder != mailbox {
+            if case .label(let name) = folder, batch.labelMap[name.lowercased()] == nil { batch.snapshots[folder] = nil }
+        }
         try Task.checkCancellation()
         try await cache.applySync(batch)
+    }
+
+    private func isUnresolvedLabel(_ mailbox: Mailbox) async -> Bool {
+        guard case .label(let name) = mailbox, let labelLister else { return false }
+        // A failed list is not evidence the label is missing: let the normal request surface the error.
+        guard let map = try? await labelLister.labelIDs() else { return false }
+        return map[name.lowercased()] == nil
     }
 
     /// Read after the snapshots so a label created in between is in the map. Only needed when a label folder is involved.
