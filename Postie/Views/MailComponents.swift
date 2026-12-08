@@ -136,7 +136,7 @@ struct MailboxSidebar: View {
     var body: some View {
         List(selection: $selection) {
             Section("Mailboxes") {
-                ForEach(Mailbox.allCases) { mailbox in
+                ForEach(Mailbox.system) { mailbox in
                     Label(mailbox.title, systemImage: mailbox.symbol)
                         .badge(badges[mailbox] ?? 0)
                         .tag(mailbox)

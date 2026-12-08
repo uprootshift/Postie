@@ -1,17 +1,38 @@
 import Foundation
 
-nonisolated enum Mailbox: String, CaseIterable, Identifiable, Sendable {
-    case inbox = "Inbox"
-    case drafts = "Drafts"
-    case outbox = "Outbox"
-    case sent = "Sent"
-    case archive = "Archive"
-    case junk = "Junk"
-    case trash = "Trash"
+nonisolated enum Mailbox: Hashable, Identifiable, Sendable, RawRepresentable {
+    case inbox, drafts, outbox, sent, archive, junk, trash
+    case label(String)
+
+    /// The folders that always exist, in sidebar order.
+    static let system: [Mailbox] = [.inbox, .drafts, .outbox, .sent, .archive, .junk, .trash]
 
     var id: Self { self }
 
-    /// The raw value is persisted and must stay stable; the title is what people read.
+    /// Persisted and must stay stable; the title is what people read.
+    var rawValue: String {
+        switch self {
+        case .inbox: "Inbox"
+        case .drafts: "Drafts"
+        case .outbox: "Outbox"
+        case .sent: "Sent"
+        case .archive: "Archive"
+        case .junk: "Junk"
+        case .trash: "Trash"
+        case .label(let name): "label:" + name
+        }
+    }
+
+    init?(rawValue: String) {
+        if let folder = Self.system.first(where: { $0.rawValue == rawValue }) {
+            self = folder
+        } else if rawValue.hasPrefix("label:"), rawValue.count > "label:".count {
+            self = .label(String(rawValue.dropFirst("label:".count)))
+        } else {
+            return nil
+        }
+    }
+
     var title: String {
         switch self {
         case .inbox: String(localized: "Inbox", comment: "Mailbox name")
@@ -21,6 +42,7 @@ nonisolated enum Mailbox: String, CaseIterable, Identifiable, Sendable {
         case .archive: String(localized: "Archive", comment: "Mailbox name")
         case .junk: String(localized: "Junk", comment: "Mailbox name")
         case .trash: String(localized: "Trash", comment: "Mailbox name")
+        case .label(let name): name
         }
     }
 
@@ -33,6 +55,14 @@ nonisolated enum Mailbox: String, CaseIterable, Identifiable, Sendable {
         case .archive: "archivebox"
         case .junk: "xmark.bin"
         case .trash: "trash"
+        case .label(let name):
+            switch name.lowercased() {
+            case "messages": "bubble.left.and.bubble.right"
+            case "services": "wrench.and.screwdriver"
+            case "community": "person.2"
+            case "notes": "note.text"
+            default: "tag"
+            }
         }
     }
 }

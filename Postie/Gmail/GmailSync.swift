@@ -245,7 +245,7 @@ extension GmailConversation {
         case .sent: labelIDs.contains("SENT")
         case .junk: labelIDs.contains("SPAM")
         case .trash: labelIDs.contains("TRASH")
-        case .outbox: false
+        case .outbox, .label: false
         case .archive:
             labelIDs.isDisjoint(with: ["INBOX", "DRAFT", "SPAM", "TRASH"])
                 && messages.contains { $0.labelIDs.isDisjoint(with: ["INBOX", "SENT", "DRAFT", "SPAM", "TRASH"]) }

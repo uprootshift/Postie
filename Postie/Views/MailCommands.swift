@@ -66,7 +66,7 @@ struct MailCommands: Commands {
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .disabled(actions?.refresh == nil)
             Divider()
-            ForEach(Array(Mailbox.allCases.enumerated()), id: \.element) { index, mailbox in
+            ForEach(Array(Mailbox.system.enumerated()), id: \.element) { index, mailbox in
                 Toggle(isOn: Binding(
                     get: { actions?.currentMailbox == mailbox },
                     set: { _ in actions?.selectMailbox(mailbox) }

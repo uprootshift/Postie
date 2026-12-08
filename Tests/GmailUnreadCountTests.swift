@@ -70,7 +70,7 @@ struct GmailUnreadCountStoreTests {
         api.unreadCount = .success(42)
         let store = GmailReaderStore(api: api)
         await store.refreshUnreadCount()
-        for mailbox in Mailbox.allCases {
+        for mailbox in Mailbox.system {
             store.changeMailbox(mailbox)
             #expect(store.unreadInboxCount == 42)
         }

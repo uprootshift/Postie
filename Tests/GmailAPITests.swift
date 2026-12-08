@@ -20,7 +20,7 @@ struct GmailAPITests {
         let transport = FixtureTransport()
         var tokenCalls = 0
         let api = GmailAPI(transport: transport) { tokenCalls += 1; return "fixture-token" }
-        for mailbox in Mailbox.allCases { _ = try await api.mailbox(mailbox, pageToken: nil) }
+        for mailbox in Mailbox.system { _ = try await api.mailbox(mailbox, pageToken: nil) }
         _ = try await api.conversation(id: "a1")
         let requests = await transport.requests
         #expect(!requests.isEmpty)

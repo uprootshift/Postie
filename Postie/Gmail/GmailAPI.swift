@@ -183,6 +183,7 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailMutating, GmailSending, G
         case .archive:
             // Gmail has no ARCHIVE label: use received mail outside the other system folders.
             terms.append("-in:inbox -in:sent -in:drafts -in:spam -in:trash")
+        case .label: return GmailPage(conversations: [], nextPageToken: nil)
         case .outbox, nil: break
         }
         if let search { terms.append(search) }
