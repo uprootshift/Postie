@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F04
-- Phase: 01
+- Phase: 02
 - Branch: feature/F04-account-colors
 - Next step: /tdd
 - Blockers: none
@@ -14,7 +14,7 @@
 | F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
-| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | PLANNED | feature/F04-account-colors | |
+| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | BUILDING | feature/F04-account-colors | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -71,13 +71,14 @@ Spec: docs/features/F04-account-colors/spec.md
 
 | Phase | Title | Status | Commits |
 |---|---|---|---|
-| 01 | color-model-and-store | TODO | |
+| 01 | color-model-and-store | DONE | efc6b20..29a6e86 |
 | 02 | settings-circle-and-color-panel | TODO | |
 | 03 | hub-color-and-header-pill | TODO | |
 | 04 | list-bar | TODO | |
 | 05 | polish-and-checks | TODO | |
 
 ## Log
+- 2026-12-09: F04 phase 01 (color-model-and-store) DONE, verifier PHASE COMPLETE.
 - 2026-12-09: F04 decomposed into 5 phases (plan(F04): phases).
 - 2026-12-09: F04 spec v0.3 APPROVED by Adam.
 - 2026-12-09: F04 critique round 2 (READY WITH CAVEATS) answered; spec v0.3.
