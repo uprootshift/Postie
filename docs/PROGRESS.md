@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F03
-- Phase: 04
+- Phase: 05
 - Branch: feature/F03-move-to-label
 - Next step: /tdd
 - Blockers: none
@@ -61,11 +61,12 @@ Spec: docs/features/F03-move-to-label/spec.md
 | 01 | move-rules-and-api | DONE | eb4ecb9..431fa3d |
 | 02 | options-and-can-move | DONE | 96daa44..07f8aa1 |
 | 03 | move-pipeline | DONE | 2c40a87..276a666 |
-| 04 | popover-and-v-key | TODO | |
+| 04 | popover-and-v-key | DONE | 19f9138..7dc11fc |
 | 05 | multi-select-and-failures | TODO | |
 | 06 | undo-and-polish | TODO | |
 
 ## Log
+- 2026-12-09: F03 phase 04 DONE (Move to popover, `v` key); verifier PHASE COMPLETE; manual checks 1-7 confirmed by Adam. CLAUDE.md commands now carry SWIFT_ENABLE_BATCH_MODE=NO (Xcode 27.2 compiler bug).
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
 - 2026-12-09: F03 phase 03 DONE (move pipeline: reader, hub, model); verifier PHASE COMPLETE; gate has env-only 513 failures.
 - 2026-12-09: F03 phase 02 DONE (MoveToLabelOptions, canMove, hub moveOptions); verifier PHASE COMPLETE.

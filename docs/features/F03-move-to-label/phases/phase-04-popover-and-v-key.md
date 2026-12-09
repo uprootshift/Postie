@@ -1,6 +1,6 @@
 # F03 Phase 04: The v key and the Move to popover
 
-- **Status:** IN-PROGRESS
+- **Status:** DONE
 - **Spec:** docs/features/F03-move-to-label/spec.md (v0.5)
 - **Covers:** F03-AC1b, F03-AC5b
 
@@ -22,10 +22,10 @@ Put the data path behind the keyboard: `v` opens the popover, a letter or click 
 - Menu item, toolbar button, context-menu entries (non-goals); multi-select behaviour beyond what phase 03 already does; undo.
 
 ## Acceptance criteria
-- [ ] **F03-AC1b** GIVEN the popover model for rows Inbox, Messages, Services, Community, Notes WHEN opened THEN the first row is highlighted and ↑/↓ and Return choose rows → `MoveToLabelTests/keyHandling`
-- [ ] **F03-AC5b** GIVEN the popover is open WHEN Escape or an unlisted letter is pressed THEN Escape closes with no Gmail request and an unlisted letter is ignored with the popover still open → `MoveToLabelTests/escapeAndUnlistedLetters`
-- [ ] **F03-AC5b** (manual) `v` is ignored while the search field has focus and does not make the list jump to a row starting with "v" → manual checks below
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F03-AC1b** GIVEN the popover model for rows Inbox, Messages, Services, Community, Notes WHEN opened THEN the first row is highlighted and ↑/↓ and Return choose rows → `MoveToLabelTests/keyHandling`
+- [x] **F03-AC5b** GIVEN the popover is open WHEN Escape or an unlisted letter is pressed THEN Escape closes with no Gmail request and an unlisted letter is ignored with the popover still open → `MoveToLabelTests/escapeAndUnlistedLetters`
+- [x] **F03-AC5b** (manual) `v` is ignored while the search field has focus and does not make the list jump to a row starting with "v" → manual checks below
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Views/MoveToLabelView.swift` — popover view and key mapping (exists: no (new))
@@ -61,3 +61,6 @@ Run with `-PostieSelectionRegression`, all four labels pinned (the default):
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
 
+
+- Manual checks 1-6 confirmed by Adam on 2026-12-09: popover opens on `v`, letter and click both move the thread. Check 7 (`GmailSelectionRegressionTests`) run by Claude: passes. No type-select workaround was needed.
+- For later phases: `ConversationListView` takes `searchIsFocused` and owns the popover state; choosing a row calls `model.move(keys, to: row.title)`.
