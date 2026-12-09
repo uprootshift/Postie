@@ -554,6 +554,9 @@ final class MailHub {
 
     func email(for accountID: String) -> String? { session(for: accountID)?.email }
 
+    /// The account's color, only while more than one account is connected.
+    func color(for accountID: String) -> AccountColor? { hasMultipleAccounts ? accounts.color(for: accountID) : nil }
+
     func calendarData(_ source: CalendarSource, messageID: String, key: ConversationKey) async throws -> Data {
         if let data = source.data { return data }
         if let attachment = source.attachment {

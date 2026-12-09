@@ -191,6 +191,24 @@ struct MailHubTests {
         #expect(hub.mailbox.title == "Services")
     }
 
+    @Test("An account's color is offered only with two or more accounts, and follows changes")
+    func accountColorOnlyWithMultipleAccounts() async {
+        let single = await makeHub(["a": HubAPI([])])
+        #expect(single.color(for: "a") == nil)
+
+        let hub = await makeHub(["a": HubAPI([]), "b": HubAPI([])])
+        let a = hub.accounts.color(for: "a")
+        let b = hub.accounts.color(for: "b")
+        #expect(a != nil && b != nil && a != b)
+        #expect(hub.color(for: "a") == a)
+        #expect(hub.color(for: "b") == b)
+        #expect(hub.color(for: "missing") == nil)
+
+        let changed = AccountColor(red: 0.1, green: 0.2, blue: 0.3)
+        hub.accounts.setColor(changed, for: "a")
+        #expect(hub.color(for: "a") == changed)
+    }
+
     @Test("Identical thread IDs in two accounts stay separate conversations")
     func sameThreadID() async {
         let hub = await makeHub([
