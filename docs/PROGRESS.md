@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F04
-- Phase: 05
+- Phase: none (all phases DONE)
 - Branch: feature/F04-account-colors
-- Next step: /tdd
+- Next step: /ship-feature F04
 - Blockers: none
 
 ## Features
@@ -75,9 +75,10 @@ Spec: docs/features/F04-account-colors/spec.md
 | 02 | settings-circle-and-color-panel | DONE | 098aadc..e89601d |
 | 03 | hub-color-and-header-pill | DONE | d68f1dd..8041fcd |
 | 04 | list-bar | DONE | c9c7238..6247d11 |
-| 05 | polish-and-checks | TODO | |
+| 05 | polish-and-checks | DONE | 9b79573 |
 
 ## Log
+- 2026-12-09: F04 phase 05 (polish-and-checks) DONE, verifier PHASE COMPLETE; manual steps 1-6 confirmed by Adam; ARCHITECTURE.md updated. Next: /ship-feature F04.
 - 2026-12-09: F04 phase 04 (list-bar) DONE, verifier PHASE COMPLETE; manual checks confirmed by Adam; white outline on selected row dropped (bar covers the highlight pill), bar widened to 8 pt and flush with the pane edge. Spec updated.
 - 2026-12-09: F04 phase 03 (hub-color-and-header-pill) DONE, verifier PHASE COMPLETE; manual checks 1-3 confirmed by Adam.
 - 2026-12-09: F04 phase 02 (settings-circle-and-color-panel) DONE, verifier PHASE COMPLETE; manual checks 1-4 confirmed by Adam.
