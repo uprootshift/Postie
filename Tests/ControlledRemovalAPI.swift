@@ -3,11 +3,17 @@ import Foundation
 
 /// Controls network completion only; the real hub owns optimistic state and navigation.
 @MainActor
-final class ControlledRemovalAPI: GmailSearching, GmailMutating {
+final class ControlledRemovalAPI: GmailSearching, GmailMutating, GmailLabelListing {
     var page: GmailPage
     var holdsMailbox = false
     var holdsSearch = false
     var holdsUntrash = false
+    /// Lowercased label name to ID, as the account would report it.
+    var labelMap: [String: String] = MoveToLabelTests.allLabels
+    var rejectsModify = false
+    /// Threads a move changed; the served folder keeps them only while they still belong in it.
+    private var touched: Set<String> = []
+    private(set) var modifyCalls: [(ids: [String], add: [String], remove: [String])] = []
     private(set) var labelWrites: [(label: String, on: Bool, id: String)] = []
     private var untrashRequest: CheckedContinuation<Void, Never>?
     private var removals: [String: CheckedContinuation<Void, Error>] = [:]
@@ -23,7 +29,10 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating {
 
     @MainActor
     func mailbox(_ mailbox: Mailbox, pageToken: String?) async throws -> GmailPage {
-        guard holdsMailbox else { return page }
+        guard holdsMailbox else {
+            return GmailPage(conversations: page.conversations.filter { !touched.contains($0.id) || $0.belongs(to: mailbox, labelMap: labelMap) },
+                             nextPageToken: nil)
+        }
         return try await withCheckedThrowingContinuation {
             mailboxRequest = $0
             started.yield()
@@ -52,7 +61,16 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating {
         started.yield()
     }
     @MainActor
-    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {}
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {
+        modifyCalls.append((ids, add, remove))
+        if rejectsModify { throw GmailError.http(403) }
+        page = GmailPage(conversations: page.conversations.map { $0.applying(ids: ids, add: add, remove: remove) }, nextPageToken: nil)
+        touched.formUnion(page.conversations.filter { $0.messages.contains { ids.contains($0.id) } }.map(\.id))
+    }
+    @MainActor
+    func userLabels() async throws -> [GmailLabel] { labelMap.map { GmailLabel(id: $0.value, name: $0.key, type: "user") } }
+    @MainActor
+    func labelIDs() async throws -> [String: String] { labelMap }
     @MainActor
     func untrash(threadID: String) async throws {
         if holdsUntrash {
@@ -113,5 +131,18 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating {
         let request = searchRequest
         searchRequest = nil
         request?.resume(returning: page)
+    }
+}
+
+extension GmailConversation {
+    /// The thread after Gmail applied one `modifyMessages` call to it.
+    func applying(ids: [String], add: [String], remove: [String]) -> GmailConversation {
+        GmailConversation(id: id, subject: subject, messages: messages.map { message in
+            guard ids.contains(message.id) else { return message }
+            var message = message
+            message.labelIDs.subtract(remove)
+            message.labelIDs.formUnion(add)
+            return message
+        })
     }
 }

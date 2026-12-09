@@ -733,6 +733,22 @@ final class MailHub {
         return await remove(key, archiving: false, onRemoved: onRemoved)
     }
 
+    @discardableResult
+    func move(_ key: ConversationKey, to target: String, onRemoved: () -> Void = {}) async -> Bool {
+        guard canMove(key), let conversation = conversation(for: key), let session = session(for: key.accountID) else { return false }
+        let generation = searchGeneration
+        var leaving = false
+        defer { if leaving { pendingRemovals.remove(key) } }
+        return await session.reader.move(conversation, to: target, fromSent: movesFromSent, fromSearch: isSearchActive, onLeaving: { [self] in
+            leaving = true
+            pendingRemovals.insert(key)
+            onRemoved()
+        }, onMoved: { [self] moved in
+            guard searchGeneration == generation else { return }
+            updateSearchResult(key) { _ in moved }
+        })
+    }
+
     /// `onRemoved` means hidden optimistically, not accepted by Gmail. A false result unhides the mail.
     private func remove(_ key: ConversationKey, archiving: Bool, onRemoved: () -> Void) async -> Bool {
         guard archiving ? canArchive(key) : canTrash(key), let session = session(for: key.accountID) else { return false }

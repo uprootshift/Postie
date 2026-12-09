@@ -300,6 +300,23 @@ final class InboxModel {
         }
     }
 
+    @discardableResult
+    func move(_ keys: Set<ConversationKey>, to target: String) -> Task<Void, Never> {
+        let ordered = conversationKeys.filter { keys.contains($0) && hub.canMove($0) }
+        let operations = ordered.compactMap { key -> Task<Void, Never>? in
+            guard let token = selection.beginRemoval(of: key, visibleIDs: conversationKeys) else { return nil }
+            return Task {
+                // Only a thread that leaves the open folder moves the selection; one that stays leaves it alone.
+                let onRemoved = { [self] in
+                    if selection.finishRemoval(token, removed: true, visibleIDs: conversationKeys), composer == nil { listFocusRequest += 1 }
+                }
+                await hub.move(key, to: target, onRemoved: onRemoved)
+                selection.finishRemoval(token, removed: false, visibleIDs: conversationKeys)
+            }
+        }
+        return Task { for operation in operations { await operation.value } }
+    }
+
     func markRead(_ keys: Set<ConversationKey>, unread: Bool) {
         for key in keys {
             guard hub.canModifyLabels(key), let item = hub.list[key] else { continue }

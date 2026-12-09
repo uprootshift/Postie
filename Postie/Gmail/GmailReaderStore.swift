@@ -310,6 +310,55 @@ final class GmailReaderStore {
         return await mutate(id, onRemoved: onRemoved) { try await mutator.trash(threadID: id) }
     }
 
+    /// Files a conversation under "Inbox" or a sort label, marking received mail read. `onLeaving` runs before the
+    /// network call when the thread no longer belongs in the open folder; `onMoved` gets the thread as it now is.
+    /// Returns false (with `mailboxError` set) when Gmail rejects a change.
+    @discardableResult
+    func move(_ conversation: GmailConversation, to target: String, fromSent: Bool, fromSearch: Bool,
+              onLeaving: () -> Void = {}, onMoved: (GmailConversation) -> Void = { _ in }) async -> Bool {
+        guard let mutator, let map = await labelIDs() else { return false }
+        let targetID = target == "Inbox" ? "INBOX" : map[target.lowercased()]
+        guard let targetID else { return false }
+        let sortIDs = Set(MoveToLabelOptions.sortLabels.compactMap { map[$0.name.lowercased()] })
+        let moved = conversation.moved(to: targetID, sortIDs: sortIDs, fromSent: fromSent)
+        let leaves = !fromSearch && !moved.belongs(to: mailbox, labelMap: map)
+        let changes = conversation.moveChanges(to: targetID, sortIDs: sortIDs, fromSent: fromSent)
+        let sentIDs = Set(conversation.messages.filter { $0.labelIDs.contains("SENT") }.map(\.id))
+        let startedFolder = folderGeneration
+        if leaves { onLeaving() }
+        do {
+            for group in [changes.filter { !sentIDs.contains($0.messageID) }, changes.filter { sentIDs.contains($0.messageID) }]
+            where !group.isEmpty {
+                try await mutator.modifyMessages(ids: group.map(\.messageID),
+                                                 add: Set(group.flatMap(\.add)).sorted(), remove: Set(group.flatMap(\.remove)).sorted())
+            }
+        } catch {
+            guard folderGeneration == startedFolder else { return false }
+            Log.api.error("Moving a conversation failed: \(error.localizedDescription)")
+            mailboxError = error.localizedDescription
+            return false
+        }
+        guard folderGeneration == startedFolder else { return true }
+        mailboxMutationGeneration.advance()
+        mailboxError = nil
+        let id = conversation.id
+        if leaves {
+            conversations.removeAll { $0.id == id }
+            if selectedConversation?.id == id { selectedConversation = nil }
+            bodies[id] = nil
+            mailboxVersion += 1
+        } else {
+            if let index = conversations.firstIndex(where: { $0.id == id }) { conversations[index] = moved }
+            if let selected = selectedConversation, selected.id == id {
+                selectedConversation = selected.moved(to: targetID, sortIDs: sortIDs, fromSent: fromSent)
+            }
+            if let cached = bodies[id] { bodies[id] = cached.moved(to: targetID, sortIDs: sortIDs, fromSent: fromSent) }
+            onMoved(moved)
+        }
+        await refresh()
+        return true
+    }
+
     /// Invert only the folder membership changed by our action; never overwrite read/star state.
     func restoreRemoval(_ receipt: MailRemovalReceipt) async throws {
         guard let mutator else { throw GmailError.permissionRequired }

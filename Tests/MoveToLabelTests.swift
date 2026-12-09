@@ -214,3 +214,97 @@ extension MoveToLabelTests {
         #expect(Self.titles(limited) == ["Inbox", "Messages", "Services", "Community"])
     }
 }
+
+extension MoveToLabelTests {
+    static func at(_ id: String, _ seconds: Double, _ messageLabels: [Set<String>]) -> GmailConversation {
+        GmailConversation(id: id, subject: "Subject \(id)", messages: messageLabels.enumerated().map { index, labels in
+            GmailMessage(id: "\(id)-\(index)", senderName: "Sender", senderEmail: "s@example.com", recipient: "me@example.com",
+                         cc: "", date: Date(timeIntervalSince1970: seconds + Double(index)), snippet: "", body: "", labelIDs: labels)
+        })
+    }
+
+    @Test("Moving to a sort label sends one change, leaves the Inbox and selection follows the next row")
+    @MainActor
+    func moveToSortLabelLeavesInbox() async throws {
+        let first = Self.at("first", 300, [["INBOX", "UNREAD", "L_note"], ["SENT", "L_svc"], ["DRAFT"]])
+        let second = Self.at("second", 200, [["INBOX"]])
+        let api = ControlledRemovalAPI([first, second])
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        model.reconcileSelection()
+        await model.openSelection()
+        let operation = model.move([Self.key("first")], to: "Messages")
+        await operation.value
+
+        try #require(api.modifyCalls.count == 2)
+        #expect(api.modifyCalls[0].ids == ["first-0"])
+        #expect(api.modifyCalls[0].add == ["L_msg"])
+        #expect(api.modifyCalls[0].remove == ["INBOX", "L_note", "UNREAD"])
+        #expect(api.modifyCalls[1].ids == ["first-1"])
+        #expect(api.modifyCalls[1].add.isEmpty)
+        #expect(api.modifyCalls[1].remove == ["L_svc"])
+        #expect(hub.conversationKeys.map(\.threadID) == ["second"])
+        #expect(model.selectedID?.threadID == "second")
+    }
+
+    @Test("Moving to Inbox from a label folder leaves that folder")
+    @MainActor
+    func moveToInboxLeavesLabelFolder() async throws {
+        let thread = Self.at("t", 300, [["L_note", "L_svc"], ["SENT", "L_note"]])
+        let other = Self.at("o", 200, [["L_note"]])
+        let api = HubAPI([], labelled: ["Notes": [thread, other]], labelMap: Self.allLabels)
+        let hub = await MailHubTests().makeHub(["a": api])
+        hub.changeMailbox(.label("Notes"))
+        await hub.refresh()
+        #expect(hub.conversationKeys.map(\.threadID) == ["t", "o"])
+        let accepted = await hub.move(Self.key("t"), to: "Inbox")
+        #expect(accepted)
+        #expect(hub.conversationKeys.map(\.threadID) == ["o"])
+    }
+
+    @Test("A move from Sent sends only the sent messages and the thread stays")
+    @MainActor
+    func moveFromSentStaysInSent() async throws {
+        let thread = Self.at("t", 300, [["SENT", "INBOX"], ["INBOX", "UNREAD"], ["SENT"]])
+        let api = ControlledRemovalAPI([])
+        let sentAPI = HubAPI([], folders: [.sent: [thread]], labelMap: Self.allLabels)
+        _ = api
+        let hub = await MailHubTests().makeHub(["a": sentAPI])
+        hub.changeMailbox(.sent)
+        await hub.refresh()
+        #expect(await hub.move(Self.key("t"), to: "Messages"))
+        let calls = await sentAPI.modifyCalls
+        try #require(calls.count == 1)
+        #expect(calls[0].ids == ["t-0", "t-2"])
+        #expect(calls[0].add == ["L_msg"])
+        #expect(hub.conversationKeys.map(\.threadID) == ["t"])
+        let labels = try #require(hub.conversation(for: Self.key("t"))).messages.map(\.labelIDs)
+        #expect(labels == [["SENT", "L_msg"], ["INBOX", "UNREAD"], ["SENT", "L_msg"]])
+    }
+
+    @Test("In Archive and in search results the thread stays, marked read, and selection is unchanged")
+    @MainActor
+    func staysInFolderAndSearch() async throws {
+        let archived = Self.at("arch", 300, [["UNREAD"]])
+        let hit = Self.at("hit", 200, [["INBOX", "UNREAD"]])
+        let api = HubAPI([hit], folders: [.archive: [archived]], labelMap: Self.allLabels)
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        hub.changeMailbox(.archive)
+        await hub.refresh()
+        model.select(Self.key("arch"))
+        await model.move([Self.key("arch")], to: "Notes").value
+        #expect(hub.conversationKeys.map(\.threadID) == ["arch"])
+        #expect(model.selectedID == Self.key("arch"))
+        #expect(hub.conversation(for: Self.key("arch"))?.labelIDs == ["L_note"])
+
+        hub.changeMailbox(.inbox)
+        hub.setSearch("Subject hit", scope: .allMail)
+        await hub.performSearch()
+        model.select(Self.key("hit"))
+        await model.move([Self.key("hit")], to: "Notes").value
+        #expect(hub.conversationKeys.map(\.threadID) == ["hit"])
+        #expect(model.selectedID == Self.key("hit"))
+        #expect(hub.conversation(for: Self.key("hit"))?.labelIDs == ["L_note"])
+    }
+}
