@@ -1,6 +1,6 @@
 # F02 Phase 07: Settings picker, live sidebar and polish
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F02-gmail-label-folders/spec.md (v0.4)
 - **Covers:** F02-AC4b, F02-AC1c
 
@@ -20,10 +20,10 @@ Add the picker in Settings, confirm the sidebar changes live, check the icons, a
 - New behaviour in sync, cache or hub (done in phases 02-06).
 
 ## Acceptance criteria
-- [ ] **F02-AC4b** GIVEN the Debug harness with user labels available WHEN the user pins "Receipts" and a nested label, unpins "Community" and moves "Notes" above "Messages" in Settings THEN the sidebar updates without a restart (nested label titled with its full path), the choice survives relaunch, and system labels never appear in the picker → manual check below
-- [ ] **F02-AC1c** GIVEN no stored pins WHEN the app launches THEN the four label icons are the outline `bubble.left.and.bubble.right`, `wrench.and.screwdriver`, `person.2`, `note.text` and none looks filled → manual check below
-- [ ] `docs/ARCHITECTURE.md` updated; spec §7 icon question closed or amended with Adam's answer
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F02-AC4b** GIVEN the Debug harness with user labels available WHEN the user pins "Receipts" and a nested label, unpins "Community" and moves "Notes" above "Messages" in Settings THEN the sidebar updates without a restart (nested label titled with its full path), the choice survives relaunch, and system labels never appear in the picker → manual check below
+- [x] **F02-AC1c** GIVEN no stored pins WHEN the app launches THEN the four label icons are the outline `bubble.left.and.bubble.right`, `wrench.and.screwdriver`, `person.2`, `note.text` and none looks filled → manual check below
+- [x] `docs/ARCHITECTURE.md` updated; spec §7 icon question closed or amended with Adam's answer
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Views/SettingsView.swift` — picker section, hub parameter, preview (exists: yes)
@@ -41,6 +41,9 @@ Add the picker in Settings, confirm the sidebar changes live, check the icons, a
 3. Select a label, then unpin it: the window returns to Inbox. Turn your changes back to the default afterwards.
 
 ## Notes (written during the build)
+- Manual checks confirmed by Adam (2026-12-08): outline icons look right; pin, unpin and reorder update the sidebar live and persist.
+- The picker first used a fixed-height `List` with `onMove`; it clipped and blocked the form's scrolling. Replaced with plain rows and up/down buttons (07e1eb0).
+- The harness has no user labels (logged in FUTURE.md). The picker is untested UI.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.

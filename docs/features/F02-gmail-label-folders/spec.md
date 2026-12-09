@@ -114,7 +114,7 @@ Terms: a "label folder" is a sidebar item backed by a Gmail user label chosen by
 Tests use `FixtureTransport` (only for the `labels.list` request shape and request recording), `HubAPI`, `SyncTestAPI`, `GmailCache.inMemory()`, `MemoryAccountVault`; no network or Keychain. Production fakes (`SelectionRegressionMail`, `GmailInboxPreviews`) need not conform.
 
 ## 7. Open questions
-- [ ] Confirm the icons look right (Adam, in the AC1 manual step). The symbols are long-standing SF Symbols.
+- [x] Confirm the icons look right. Closed 2026-12-08: Adam confirmed the outline icons look right.
 
 ## 8. Decision log
 - 2026-12-08 v0.1: initial draft. Label source = picker from account labels; missing label = skip account; no badges.

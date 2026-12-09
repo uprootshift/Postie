@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F02
-- Phase: 07
+- Phase: none (all phases done)
 - Branch: feature/F02-gmail-label-folders
-- Next step: /tdd
+- Next step: /ship-feature F02
 - Blockers: none
 
 ## Features
@@ -39,11 +39,11 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 | 04 | sync-missing-labels | DONE | f2d5e83..86ca1bc |
 | 05 | sidebar-label-folders | DONE | 492e75a..e7c397a |
 | 06 | pin-logic-and-purge | DONE | e711b39..9c2a141 |
-| 06 | pin-logic-and-purge | TODO | |
-| 07 | settings-picker-and-polish | TODO | |
+| 07 | settings-picker-and-polish | DONE | f9bd37d..07e1eb0 |
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-08: F02 phase 07 done. Settings > General label folder picker (pin, unpin, move up/down via `hub.setPinnedLabels`), ARCHITECTURE updated, icons confirmed. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 06 done. `PinnedLabels` pin/unpin/move; `MailHub.setPinnedLabels` (cancel, purge, Inbox fallback, write), `availableLabels` + `loadAvailableLabels()`; `GmailCacheSession.purge(mailbox:)`. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 05 done. `PinnedLabels`, pinned label folders after Trash in sidebar and Mailbox menu (⌘8, ⌘9), label empty state. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 04 done. Unresolved requested label re-snapshots empty so sync terminates; rebuild drops deleted label folders. Verifier PHASE COMPLETE.
