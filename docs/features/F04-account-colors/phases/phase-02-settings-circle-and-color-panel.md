@@ -1,6 +1,6 @@
 # F04 Phase 02: Settings: color circle and Color… panel
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F04-account-colors/spec.md (v0.3)
 - **Covers:** F04-AC2 (Settings half), F04-AC2b
 
@@ -23,10 +23,10 @@ Let the user see and change each account's color in Settings > Accounts, through
 - Swatch popover, reset button, SwiftUI `ColorPicker`.
 
 ## Acceptance criteria
-- [ ] **F04-AC2** GIVEN the panel helper attached to account A WHEN the panel color changes THEN A's stored color changes and no other account's does → `AccountColorPanelTests/changesOnlyAttachedAccount`
-- [ ] **F04-AC2b** GIVEN the helper attached to A WHEN `detach()` runs (selection moved to B, or Settings closed) and the panel color changes THEN no account's color changes; WHEN the new selection equals the attached account THEN it stays attached → `AccountColorPanelTests/detachRules`
-- [ ] **F04-AC2** (manual) circle on each row; button and context menu both open the panel; live update of the circle → manual checks below
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F04-AC2** GIVEN the panel helper attached to account A WHEN the panel color changes THEN A's stored color changes and no other account's does → `AccountColorPanelTests/changesOnlyAttachedAccount`
+- [x] **F04-AC2b** GIVEN the helper attached to A WHEN `detach()` runs (selection moved to B, or Settings closed) and the panel color changes THEN no account's color changes; WHEN the new selection equals the attached account THEN it stays attached → `AccountColorPanelTests/detachRules`
+- [x] **F04-AC2** (manual) circle on each row; button and context menu both open the panel; live update of the circle → manual checks below
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Views/AccountColorPanel.swift` — helper (exists: no (new))
@@ -48,6 +48,10 @@ Let the user see and change each account's color in Settings > Accounts, through
 
 ## Notes (written during the build)
 <!-- Discoveries, failed approaches, decisions. Read this before resuming. -->
+- `AccountColorPanel` exposes `attach(accountID:store:)` (no AppKit) so tests skip the real panel; `present` calls it. `selectionChanged(to:)` holds the detach rule.
+- Needed `import SwiftUI` (not AppKit) in the helper: MemberImportVisibility for `AccountColor(Color)` and `NSColor(Color)`.
+- AC2b logic was written with AC2; its test passed first time, checked non-vacuous by breaking `selectionChanged` (test failed), then restored.
+- Manual checks 1-4 confirmed by Adam on 2026-12-09.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
