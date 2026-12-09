@@ -26,8 +26,9 @@ struct AccountStoreTests {
         var refreshError: String?
     }
 
-    func makeStore(vault: MemoryAccountVault = MemoryAccountVault(), script: Script = Script(),
-                   web: FakeWebSignIn = FakeWebSignIn()) -> (AccountStore, Script, FakeWebSignIn, TokenTransport) {
+    func makeStore(vault: any AccountVault = MemoryAccountVault(), script: Script = Script(),
+                   web: FakeWebSignIn = FakeWebSignIn(),
+                   defaults: UserDefaults = UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")!) -> (AccountStore, Script, FakeWebSignIn, TokenTransport) {
         let transport = TokenTransport { form in
             if form["grant_type"] == "refresh_token" {
                 if let error = script.refreshError { return (400, #"{"error":"\#(error)"}"#) }
@@ -37,7 +38,7 @@ struct AccountStoreTests {
         }
         let store = AccountStore(
             vault: vault, oauth: GoogleOAuthClient(clientID: OAuthFixtures.clientID, transport: transport),
-            webSignIn: web, defaults: UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")!
+            webSignIn: web, defaults: defaults
         )
         return (store, script, web, transport)
     }
@@ -237,5 +238,99 @@ struct AccountStoreTests {
         #expect(restored.accounts.first?.needsReconnect == true)
         restored.remove("u1")
         await #expect(throws: GmailError.signInRequired) { try await restored.accessToken(for: "u1") }
+    }
+
+    /// A vault whose Keychain delete fails, for the removal-failure case.
+    final class FailingDeleteVault: AccountVault {
+        let base: MemoryAccountVault
+        init(_ base: MemoryAccountVault) { self.base = base }
+        func loadAll() throws -> [StoredAccount] { try base.loadAll() }
+        func save(_ account: StoredAccount) throws { try base.save(account) }
+        func delete(id: String) throws { throw KeychainError(status: -1) }
+    }
+
+    func storedAccount(_ sub: String, addedAt: TimeInterval) -> StoredAccount {
+        StoredAccount(
+            identity: GoogleIdentity(id: sub, email: "\(sub)@example.com", name: nil),
+            credentials: GoogleCredentials(refreshToken: "r", accessToken: "a", expiresAt: .distantFuture, scopes: Set(GoogleOAuthClient.requiredScopes)),
+            addedAt: Date(timeIntervalSince1970: addedAt)
+        )
+    }
+
+    func freshDefaults() -> UserDefaults { UserDefaults(suiteName: "postie-tests-\(UUID().uuidString)")! }
+
+    @Test("Accounts get distinct palette colors in the order added, and keep them after a relaunch")
+    func colorsAssignedDistinctAndPersisted() async {
+        let palette = AccountColor.palette
+        let vault = MemoryAccountVault([storedAccount("u3", addedAt: 3), storedAccount("u1", addedAt: 1), storedAccount("u2", addedAt: 2)])
+        let defaults = freshDefaults()
+        let (store, _, _, _) = makeStore(vault: vault, defaults: defaults)
+        store.restore()
+        #expect(store.color(for: "u1") == palette[0])
+        #expect(store.color(for: "u2") == palette[1])
+        #expect(store.color(for: "u3") == palette[2])
+        let (again, _, _, _) = makeStore(vault: vault, defaults: defaults)
+        #expect(again.color(for: "u2") == palette[1])
+        again.restore()
+        #expect(again.accounts.map { again.color(for: $0.id) } == Array(palette.prefix(3)))
+
+        // A third account added through sign-in takes the first unused color.
+        let twoVault = MemoryAccountVault([storedAccount("u1", addedAt: 1), storedAccount("u2", addedAt: 2)])
+        let (added, script, _, _) = makeStore(vault: twoVault, defaults: freshDefaults())
+        added.restore()
+        await add(added, script, sub: "u9", email: "new@example.com")
+        #expect(added.color(for: "u9") == palette[2])
+
+        // A malformed stored value counts as missing and is reassigned.
+        let broken = freshDefaults()
+        broken.set(["u1": "not-a-color", "u2": palette[0].hex], forKey: "accountColors")
+        let (repaired, _, _, _) = makeStore(vault: twoVault, defaults: broken)
+        repaired.restore()
+        #expect(repaired.color(for: "u2") == palette[0])
+        #expect(repaired.color(for: "u1") == palette[1])
+    }
+
+    @Test("A chosen color is stored, survives a relaunch, and unknown accounts are ignored")
+    func setColorPersists() {
+        let vault = MemoryAccountVault([storedAccount("u1", addedAt: 1), storedAccount("u2", addedAt: 2)])
+        let defaults = freshDefaults()
+        let (store, _, _, _) = makeStore(vault: vault, defaults: defaults)
+        store.restore()
+        let custom = AccountColor(red: 0.1, green: 0.2, blue: 0.3)
+        store.setColor(custom, for: "u2")
+        #expect(store.color(for: "u2")?.hex == custom.hex)
+        store.setColor(custom, for: "missing")
+        #expect(store.color(for: "missing") == nil)
+        let (again, _, _, _) = makeStore(vault: vault, defaults: defaults)
+        again.restore()
+        #expect(again.color(for: "u2")?.hex == custom.hex)
+        #expect(again.color(for: "u1") == AccountColor.palette[0])
+    }
+
+    @Test("Removing an account clears its color, a failed removal and a reconnect keep it")
+    func removeClearsColorReconnectKeepsIt() async {
+        let custom = AccountColor(red: 0.9, green: 0.1, blue: 0.4)
+        let memory = MemoryAccountVault([storedAccount("u1", addedAt: 1), storedAccount("u2", addedAt: 2)])
+        let defaults = freshDefaults()
+        let (store, script, _, _) = makeStore(vault: memory, defaults: defaults)
+        store.restore()
+        store.setColor(custom, for: "u2")
+
+        // Reconnecting keeps the custom color.
+        await add(store, script, sub: "u2", email: "u2@example.com")
+        #expect(store.color(for: "u2")?.hex == custom.hex)
+
+        // A failed Keychain delete keeps the account and its color.
+        let (failing, _, _, _) = makeStore(vault: FailingDeleteVault(memory), defaults: defaults)
+        failing.restore()
+        failing.remove("u2")
+        #expect(failing.accounts.contains { $0.id == "u2" })
+        #expect(failing.color(for: "u2")?.hex == custom.hex)
+
+        // A successful removal drops it, and a re-added account gets a fresh color.
+        store.remove("u2")
+        #expect(store.color(for: "u2") == nil)
+        await add(store, script, sub: "u2", email: "u2@example.com")
+        #expect(store.color(for: "u2") == AccountColor.palette[1])
     }
 }

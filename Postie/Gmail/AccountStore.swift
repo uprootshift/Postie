@@ -24,6 +24,8 @@ final class AccountStore {
     var error: String?
     private(set) var calendarConnectionErrors: [String: String] = [:]
     private var storedDefaultID: String?
+    /// Account ID to color, mirrored in `defaults` so views redraw when a color changes.
+    private(set) var colors: [String: AccountColor] = [:]
 
     @ObservationIgnored private var credentials: [String: GoogleCredentials] = [:]
     @ObservationIgnored private var refreshes: [String: Task<GoogleCredentials, Error>] = [:]
@@ -33,6 +35,7 @@ final class AccountStore {
     @ObservationIgnored private let webSignIn: any WebAuthenticating
     @ObservationIgnored private let defaults: UserDefaults
     @ObservationIgnored private static let defaultAccountKey = "defaultAccountID"
+    @ObservationIgnored private static let colorsKey = "accountColors"
 
     init(
         vault: any AccountVault = KeychainAccountVault(),
@@ -46,6 +49,8 @@ final class AccountStore {
         self.webSignIn = webSignIn ?? SystemWebSignIn()
         self.defaults = defaults
         storedDefaultID = defaults.string(forKey: Self.defaultAccountKey)
+        let stored = defaults.dictionary(forKey: Self.colorsKey) as? [String: String] ?? [:]
+        colors = stored.compactMapValues { AccountColor(hex: $0) }
     }
 
     static func configuredOAuthClient() -> GoogleOAuthClient? {
@@ -71,6 +76,28 @@ final class AccountStore {
         defaults.set(id, forKey: Self.defaultAccountKey)
     }
 
+    func color(for id: String) -> AccountColor? { colors[id] }
+
+    func setColor(_ color: AccountColor, for id: String) {
+        guard accounts.contains(where: { $0.id == id }) else { return }
+        colors[id] = color
+        saveColors()
+    }
+
+    private func saveColors() {
+        defaults.set(colors.mapValues(\.hex), forKey: Self.colorsKey)
+    }
+
+    /// Gives every account without a color the first palette color no account uses, in the order added.
+    private func assignMissingColors() {
+        var changed = false
+        for (index, account) in accounts.enumerated() where colors[account.id] == nil {
+            colors[account.id] = AccountColor.automatic(index: index, used: Set(colors.values))
+            changed = true
+        }
+        if changed { saveColors() }
+    }
+
     func restore() {
         do {
             let stored = try vault.loadAll()
@@ -82,6 +109,7 @@ final class AccountStore {
             Log.accounts.error("Could not read the saved accounts: \(error.localizedDescription)")
             self.error = error.localizedDescription
         }
+        assignMissingColors()
     }
 
     /// Signs in a Google account and adds it. Signing in an account that is already connected renews its credentials.
@@ -146,6 +174,7 @@ final class AccountStore {
         refreshes[id]?.cancel()
         refreshes[id] = nil
         accounts.removeAll { $0.id == id }
+        if colors.removeValue(forKey: id) != nil { saveColors() }
         if storedDefaultID == id {
             storedDefaultID = nil
             defaults.removeObject(forKey: Self.defaultAccountKey)
@@ -198,6 +227,7 @@ final class AccountStore {
         } else {
             accounts.append(entry)
         }
+        assignMissingColors()
         error = nil
     }
 }
