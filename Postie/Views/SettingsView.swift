@@ -29,6 +29,7 @@ private struct AccountSettings: View {
     let hub: MailHub
     @State private var selection: String?
     @State private var removing: AccountStore.Entry?
+    @State private var colorPanel = AccountColorPanel()
 
     private var accounts: AccountStore { hub.accounts }
     private var selectedAccount: AccountStore.Entry? { accounts.accounts.first { $0.id == selection } }
@@ -45,7 +46,7 @@ private struct AccountSettings: View {
             } else {
                 List(selection: $selection) {
                     ForEach(accounts.accounts) { account in
-                        AccountRow(account: account, isDefault: account.id == accounts.defaultAccount?.id)
+                        AccountRow(account: account, color: accounts.color(for: account.id), isDefault: account.id == accounts.defaultAccount?.id)
                             .tag(account.id)
                             .contextMenu { menu(for: account) }
                     }
@@ -76,12 +77,15 @@ private struct AccountSettings: View {
                         Button("Reconnect") { accounts.reconnect(account.id) }
                             .disabled(accounts.isBusy)
                     }
+                    Button("Color…") { colorPanel.present(accountID: account.id, store: accounts) }
                     Button("Make Default") { accounts.setDefault(account.id) }
                         .disabled(account.id == accounts.defaultAccount?.id)
                     Button("Remove…", role: .destructive) { removing = account }
                 }
             }
         }
+        .onChange(of: selection) { _, current in colorPanel.selectionChanged(to: current) }
+        .onDisappear { colorPanel.closePanel() }
         .onChange(of: accounts.accounts) { _, current in
             if !current.contains(where: { $0.id == selection }) { selection = nil }
         }
@@ -98,6 +102,10 @@ private struct AccountSettings: View {
 
     @ViewBuilder
     private func menu(for account: AccountStore.Entry) -> some View {
+        Button("Color…") {
+            selection = account.id
+            colorPanel.present(accountID: account.id, store: accounts)
+        }
         Button("Make Default") { accounts.setDefault(account.id) }
             .disabled(account.id == accounts.defaultAccount?.id)
         if account.needsReconnect {
@@ -110,10 +118,17 @@ private struct AccountSettings: View {
 
 private struct AccountRow: View {
     let account: AccountStore.Entry
+    let color: AccountColor?
     let isDefault: Bool
 
     var body: some View {
         HStack {
+            if let color {
+                Circle()
+                    .fill(color.color)
+                    .frame(width: 12, height: 12)
+                    .accessibilityHidden(true)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(account.email)
                 if let name = account.identity.name, !name.isEmpty {

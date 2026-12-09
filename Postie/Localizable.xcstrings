@@ -251,6 +251,9 @@
     "Collapses the message" : {
 
     },
+    "Color…" : {
+      "comment" : "Button and menu item that opens the color panel for the selected account"
+    },
     "Connect Calendar to see replies made in Gmail or other calendar apps." : {
 
     },
