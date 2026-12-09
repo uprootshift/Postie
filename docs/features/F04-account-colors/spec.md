@@ -1,6 +1,6 @@
 # F04: Account colors
 
-- **Status:** APPROVED
+- **Status:** SHIPPED
 - **Version:** v0.3
 - **Owner:** Adam Morris
 - **Branch:** feature/F04-account-colors (from `dev`, which includes F03)
@@ -94,3 +94,18 @@ Manual steps (real app, 2+ accounts): 1. Settings > Accounts: circles on rows. 2
 - 2026-12-09 v0.2: after critique round 1. Adam: "Color…" in both the context menu and the bottom button row (one `NSColorPanel` helper serves both); white outline on the bar for the selected row; pill also in Drafts and Outbox. Added palette and cycling rule, sRGB conversion, bar as leading background, AC2b, remove-failure case, catch-all non-goal.
 - 2026-12-09 v0.3: after critique round 2. Adam: the color panel stops editing and closes when Settings closes; repeated colors are fine with any number of accounts. Added observed `colors` mirror, detach-by-account rule, index-based assignment function, open order, `FailingDeleteVault`, padding order, guarded `setColor`.
 - 2026-12-09 v0.3 APPROVED by Adam. Critique round 2 was READY WITH CAVEATS; the caveats are in v0.3; further critique waived.
+
+## Shipped
+**What changed (user terms):** Each account has a color (auto-assigned from an 8-color palette, changeable in Settings > Accounts via "Color…" button or row context menu, using the system color panel). With 2+ accounts, every message-list row has an 8 pt bar in its account's color, flush with the pane's leading edge, and the detail header's "Account: <email>" sits in a capsule of that color with black or white text for readability. With one account nothing changes.
+
+| AC | Verified by |
+|---|---|
+| F04-AC1 | `AccountColorTests/automaticAssignment`, `AccountStoreTests/colorsAssignedDistinctAndPersisted` |
+| F04-AC2 | `AccountStoreTests/setColorPersists`, `AccountColorTests/hexRoundTripAndClamp`; manual (button, context menu, live update) |
+| F04-AC2b | `AccountColorPanelTests`; manual steps 3, 3b |
+| F04-AC3 | `MailHubTests/accountColorOnlyWithMultipleAccounts`; manual (bars, selected row) |
+| F04-AC4 | `AccountColorTests/contrastingTextMeetsRatio`; manual (Inbox, Drafts, Outbox) |
+| F04-AC5 | `AccountStoreTests/removeClearsColorReconnectKeepsIt` |
+
+**Manual checks:** spec steps 1-6 (incl. 2b, 3b, 200+ row drag) confirmed by Adam, 2026-12-09. Verifier (feature mode): COMPLETE. Gate: only the two baseline failures red.
+**Deviations:** bar widened from 4 to 8 pt and the selected-row outline dropped (bar covers the highlight pill).

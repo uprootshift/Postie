@@ -1,10 +1,10 @@
 # Progress
 
 ## Now
-- Feature: F04
-- Phase: none (all phases DONE)
-- Branch: feature/F04-account-colors
-- Next step: /ship-feature F04
+- Feature: none
+- Phase: none
+- Branch: dev
+- Next step: /feature-spec "<next idea>"
 - Blockers: none
 
 ## Features
@@ -14,7 +14,7 @@
 | F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
-| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | BUILDING | feature/F04-account-colors | |
+| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | SHIPPED | feature/F04-account-colors | local only (no PR) |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -78,6 +78,7 @@ Spec: docs/features/F04-account-colors/spec.md
 | 05 | polish-and-checks | DONE | 9b79573 |
 
 ## Log
+- 2026-12-09: F04 SHIPPED locally (no PR); verifier COMPLETE; merged to dev.
 - 2026-12-09: F04 phase 05 (polish-and-checks) DONE, verifier PHASE COMPLETE; manual steps 1-6 confirmed by Adam; ARCHITECTURE.md updated. Next: /ship-feature F04.
 - 2026-12-09: F04 phase 04 (list-bar) DONE, verifier PHASE COMPLETE; manual checks confirmed by Adam; white outline on selected row dropped (bar covers the highlight pill), bar widened to 8 pt and flush with the pane edge. Spec updated.
 - 2026-12-09: F04 phase 03 (hub-color-and-header-pill) DONE, verifier PHASE COMPLETE; manual checks 1-3 confirmed by Adam.
