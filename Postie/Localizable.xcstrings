@@ -266,6 +266,9 @@
     "Conversation moved to Trash" : {
 
     },
+    "Conversations with this label appear here." : {
+
+    },
     "Copy" : {
 
     },
@@ -426,6 +429,9 @@
     "Junk" : {
       "comment" : "Mailbox name"
     },
+    "Label folders" : {
+
+    },
     "Loading conversation…" : {
 
     },
@@ -498,6 +504,12 @@
     "Messages you’re writing are saved here." : {
 
     },
+    "Move %@ Down" : {
+
+    },
+    "Move %@ Up" : {
+
+    },
     "Move to Trash" : {
 
     },
@@ -532,6 +544,9 @@
 
     },
     "No Conversation Selected" : {
+
+    },
+    "No conversations labelled %@" : {
 
     },
     "No drafts" : {
@@ -583,6 +598,15 @@
       "comment" : "Mailbox name"
     },
     "Outbox is empty" : {
+
+    },
+    "Pin" : {
+
+    },
+    "Pin %@" : {
+
+    },
+    "Pinned Gmail labels appear in the sidebar. Unpinning only removes the folder from Postie." : {
 
     },
     "Postie" : {
@@ -886,6 +910,9 @@
 
     },
     "Unknown sender" : {
+
+    },
+    "Unpin %@" : {
 
     },
     "Unread" : {
