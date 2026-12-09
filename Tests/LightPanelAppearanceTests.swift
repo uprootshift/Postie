@@ -106,4 +106,44 @@ struct LightPanelAppearanceTests {
         defer { window.close() }
         #expect(isDark(host))
     }
+
+    /// Hosts an HTML message body in a dark window inside the same modifier the detail column uses.
+    private func htmlBody(isOn: Bool) async throws -> (NSWindow, EmailWebView) {
+        let view = HTMLMessageBody(html: "<p>Hello</p>", plainText: "Hello").modifier(LightPanelAppearance(isOn: isOn))
+        let host = NSHostingView(rootView: view)
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 600, height: 400),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        window.orderFront(nil)
+        for _ in 0..<20 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+        return (window, try #require(findWebView(in: host)))
+    }
+
+    private func findWebView(in view: NSView) -> EmailWebView? {
+        if let web = view as? EmailWebView { return web }
+        return view.subviews.lazy.compactMap { findWebView(in: $0) }.first
+    }
+
+    @Test("With the setting on an HTML body renders as a light document")
+    func htmlBodyIsLight() async throws {
+        let (window, web) = try await htmlBody(isOn: true)
+        defer { window.close() }
+        #expect(web.appearance?.name == .aqua)
+        let coordinator = try #require(web.navigationDelegate as? EmailHTMLWebView.Coordinator)
+        #expect(coordinator.dark == false)
+    }
+
+    @Test("With the setting off an HTML body follows the dark window")
+    func htmlBodyFollowsSystemWhenOff() async throws {
+        let (window, web) = try await htmlBody(isOn: false)
+        defer { window.close() }
+        #expect(web.appearance?.name == .darkAqua)
+        let coordinator = try #require(web.navigationDelegate as? EmailHTMLWebView.Coordinator)
+        #expect(coordinator.dark == true)
+    }
 }
