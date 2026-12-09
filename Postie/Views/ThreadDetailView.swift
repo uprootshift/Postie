@@ -6,6 +6,7 @@ struct ThreadDetailView: View {
     let toggleStar: () -> Void
     var openDraft: (() -> Void)?
     var accountEmail: String?
+    var accountColor: AccountColor?
     var showsAccountContext = false
     @State private var isShowingHistory = false
     @State private var scrollPosition: ScrollPosition
@@ -13,12 +14,13 @@ struct ThreadDetailView: View {
     @State private var followsLatestLayout = true
 
     init(thread: MailThread, canToggleStar: Bool = true, toggleStar: @escaping () -> Void, openDraft: (() -> Void)? = nil,
-         accountEmail: String? = nil, showsAccountContext: Bool = false) {
+         accountEmail: String? = nil, accountColor: AccountColor? = nil, showsAccountContext: Bool = false) {
         self.thread = thread
         self.canToggleStar = canToggleStar
         self.toggleStar = toggleStar
         self.openDraft = openDraft
         self.accountEmail = accountEmail
+        self.accountColor = accountColor
         self.showsAccountContext = showsAccountContext
         _scrollPosition = State(initialValue: Self.openingScrollPosition(for: thread))
     }
@@ -37,7 +39,8 @@ struct ThreadDetailView: View {
             ConversationHeaderView(thread: thread, canToggleStar: canToggleStar,
                                    isDraft: openDraft != nil, toggleStar: toggleStar,
                                    isShowingHistory: isShowingHistory, navigateHistory: navigateHistory,
-                                   accountEmail: showsAccountContext ? accountEmail : nil)
+                                   accountEmail: showsAccountContext ? accountEmail : nil,
+                                   accountColor: showsAccountContext ? accountColor : nil)
             Divider()
 
             ScrollView {
@@ -235,7 +238,8 @@ private func longConversationPreview(html: Bool = false, subject: String = "Long
 
 #Preview("Latest message · Long conversation") {
     let thread = longConversationPreview()
-    ThreadDetailView(thread: thread, toggleStar: {}, accountEmail: "alex@example.com")
+    ThreadDetailView(thread: thread, toggleStar: {}, accountEmail: "alex@example.com",
+                     accountColor: AccountColor.palette[3], showsAccountContext: true)
         .id(thread.id)
         .frame(width: 620, height: 640)
 }

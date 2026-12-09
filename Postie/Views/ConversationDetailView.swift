@@ -84,6 +84,7 @@ private struct GmailConversationView: View {
     let conversation: GmailConversation
     let mailbox: Mailbox
     let accountEmail: String?
+    let accountColor: AccountColor?
     @State private var calendarModel: CalendarConversationModel
     let canToggleStar: Bool
     let toggleStar: () -> Void
@@ -95,6 +96,7 @@ private struct GmailConversationView: View {
         self.conversation = conversation
         self.mailbox = mailbox
         self.accountEmail = hub.email(for: key.accountID)
+        self.accountColor = hub.color(for: key.accountID)
         self.canToggleStar = canToggleStar
         self.toggleStar = toggleStar
         self.openDraft = openDraft
@@ -106,7 +108,7 @@ private struct GmailConversationView: View {
         ThreadDetailView(
             thread: conversation.presentation(includingBodies: true, mailbox: mailbox),
             canToggleStar: canToggleStar, toggleStar: toggleStar, openDraft: openDraft, accountEmail: accountEmail,
-            showsAccountContext: showsAccountContext
+            accountColor: accountColor, showsAccountContext: showsAccountContext
         )
         .environment(\.calendarModel, calendarModel)
         .task(id: calendarModel.loadRequest(for: conversation)) {

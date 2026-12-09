@@ -9,6 +9,7 @@ struct ConversationHeaderView: View {
     var isShowingHistory = false
     var navigateHistory: (() -> Void)?
     var accountEmail: String?
+    var accountColor: AccountColor?
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
@@ -26,9 +27,12 @@ struct ConversationHeaderView: View {
                 if let accountEmail {
                     Text("Account: \(accountEmail)")
                         .font(.subheadline)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(accountColor?.contrastingTextColor ?? Color.secondary)
                         .lineLimit(1)
                         .truncationMode(.middle)
+                        .padding(.horizontal, accountColor == nil ? 0 : 8)
+                        .padding(.vertical, accountColor == nil ? 0 : 2)
+                        .background { if let accountColor { Capsule().fill(accountColor.color) } }
                         .help(accountEmail)
                 }
 
