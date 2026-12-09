@@ -1,6 +1,6 @@
 # F04: Account colors
 
-- **Status:** DRAFT
+- **Status:** APPROVED
 - **Version:** v0.3
 - **Owner:** Adam Morris
 - **Branch:** feature/F04-account-colors (from `dev`, which includes F03)
@@ -93,3 +93,4 @@ Manual steps (real app, 2+ accounts): 1. Settings > Accounts: circles on rows. 2
 - 2026-12-09 v0.1: initial draft. Adam: auto-assigned palette colors, system color panel, bar and pill only with 2+ accounts, bar on every row and visible when selected.
 - 2026-12-09 v0.2: after critique round 1. Adam: "Color…" in both the context menu and the bottom button row (one `NSColorPanel` helper serves both); white outline on the bar for the selected row; pill also in Drafts and Outbox. Added palette and cycling rule, sRGB conversion, bar as leading background, AC2b, remove-failure case, catch-all non-goal.
 - 2026-12-09 v0.3: after critique round 2. Adam: the color panel stops editing and closes when Settings closes; repeated colors are fine with any number of accounts. Added observed `colors` mirror, detach-by-account rule, index-based assignment function, open order, `FailingDeleteVault`, padding order, guarded `setColor`.
+- 2026-12-09 v0.3 APPROVED by Adam. Critique round 2 was READY WITH CAVEATS; the caveats are in v0.3; further critique waived.

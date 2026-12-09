@@ -4,7 +4,7 @@
 - Feature: F04
 - Phase: none
 - Branch: feature/F04-account-colors
-- Next step: approve F04 spec v0.3, then /decompose F04
+- Next step: /decompose F04
 - Blockers: none
 
 ## Features
@@ -14,7 +14,7 @@
 | F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
-| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | SPEC | feature/F04-account-colors | |
+| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | APPROVED | feature/F04-account-colors | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -67,6 +67,7 @@ Spec: docs/features/F03-move-to-label/spec.md
 | 06 | undo-and-polish | DONE | d44fb91..702ac6f |
 
 ## Log
+- 2026-12-09: F04 spec v0.3 APPROVED by Adam.
 - 2026-12-09: F04 critique round 2 (READY WITH CAVEATS) answered; spec v0.3.
 - 2026-12-09: F04 critique round 1 (READY WITH CAVEATS) answered; spec v0.2.
 - 2026-12-09: F04 spec v0.1 drafted.
