@@ -65,6 +65,8 @@ struct ComposerAppearance: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // SwiftUI owns the scene's window appearance, so ask it too; the AppKit value alone can be reset.
+            .preferredColorScheme(isOn ? .light : nil)
             .environment(\.colorScheme, isOn ? .light : systemScheme)
             .background(WindowAppearance(appearance: isOn ? NSAppearance(named: .aqua) : nil))
     }
