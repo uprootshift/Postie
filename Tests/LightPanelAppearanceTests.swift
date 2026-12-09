@@ -146,4 +146,54 @@ struct LightPanelAppearanceTests {
         let coordinator = try #require(web.navigationDelegate as? EmailHTMLWebView.Coordinator)
         #expect(coordinator.dark == true)
     }
+
+    private func findOutline(in view: NSView) -> NSOutlineView? {
+        if let outline = view as? NSOutlineView, outline.numberOfRows > 0 { return outline }
+        return view.subviews.lazy.compactMap { findOutline(in: $0) }.first
+    }
+
+    private func settle(_ host: NSView) async {
+        for _ in 0..<30 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+    }
+
+    @Test("Toggling the setting restyles at once and keeps the selection, with no refresh")
+    func toggleKeepsSelection() async throws {
+        let hub = try await SelectionRegressionMail().makeHub()
+        let suiteName = "LightPanelAppearanceTests.\(UUID().uuidString)"
+        let preferences = try #require(UserDefaults(suiteName: suiteName))
+        defer { preferences.removePersistentDomain(forName: suiteName) }
+        let host = NSHostingView(rootView: GmailInboxView(hub: hub).defaultAppStorage(preferences))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        defer { window.close() }
+        window.orderFront(nil)
+        await settle(host)
+
+        let outline = try #require(findOutline(in: host))
+        outline.selectRowIndexes(IndexSet(integer: 0), byExtendingSelection: false)
+        outline.delegate?.outlineViewSelectionDidChange?(Notification(name: NSOutlineView.selectionDidChangeNotification, object: outline))
+        await settle(host)
+        let selectedRow = outline.selectedRow
+        #expect(selectedRow == 0)
+        let version = hub.mailboxVersion
+
+        for isOn in [true, false] {
+            preferences.set(isOn, forKey: SettingsKey.lightMessagePanels)
+            await settle(host)
+            let split = try #require(findSplitView(in: host))
+            #expect(isDark(split.arrangedSubviews[1]) == !isOn)
+            #expect(isDark(split.arrangedSubviews[2]) == !isOn)
+            #expect(isDark(split.arrangedSubviews[0]))
+            #expect(try #require(findOutline(in: host)) === outline)
+            #expect(outline.selectedRow == selectedRow)
+            #expect(hub.mailboxVersion == version)
+            #expect(!hub.isLoadingMailbox)
+        }
+    }
 }
