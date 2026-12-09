@@ -1,6 +1,6 @@
 # F02: Gmail label folders in the sidebar
 
-- **Status:** APPROVED
+- **Status:** SHIPPED
 - **Version:** v0.4
 - **Owner:** Adam Morris
 - **Branch:** feature/F02-gmail-label-folders
@@ -122,3 +122,20 @@ Tests use `FixtureTransport` (only for the `labels.list` request shape and reque
 - 2026-12-08 v0.3: after critique round 2. Adam: the label map lives in `GmailAPI`; trashing from a label folder stays allowed; picker offline = pinned names plus labels found this session. Added: unresolved requested label writes an empty snapshot (sync terminates), full map in every batch with purge of unresolved folders (relaunch bug, new AC9), SPAM/TRASH excluded from membership, `MailHub.setPinnedLabels` as the only writer with cancel-then-purge, mid-session label deletion handling, test fakes named, label empty state text.
 - 2026-12-08 v0.4: after critique round 3. Adam: drop the "not pinned" filter in `rebuild` (cancel-then-purge is enough). Fixed: purge exempts folders in `batch.snapshots` and the open unresolved label is re-snapshotted empty every `perform` (AC3 refreshes twice); map read after snapshots; `labelIDs()` failure fails the sync with no purge; coordinator casts to `GmailLabelListing`; `belongs(to:labelMap:)`; `MailboxSidebar` reads pins itself; named the reader-cancel and `purge(mailbox:)` hooks.
 - 2026-12-08 v0.4 APPROVED by Adam. Critique round 3 was NOT READY on one self-inflicted conflict, which v0.4 fixes; further critique waived.
+
+## Shipped
+Postie's sidebar and Mailbox menu now show Gmail label folders after Trash (default Messages, Services, Community, Notes, outline icons). Each lists that label's threads merged across accounts, with search, an empty state, and correct membership after sync. Settings > General has a picker to pin, unpin and reorder labels (nested labels by full path); unpinning purges the local cache only. Gate 2026-12-08: build green; only baseline `ConversationListLayoutTests/insertedNotification` fails (`mimeStructure` passes with `TEST_RUNNER_TZ=UTC`). Verifier: PHASE COMPLETE.
+
+| AC | Verified by |
+|---|---|
+| AC1 | `MailboxFoldersTests.defaultOrderAndShortcuts`; manual icons and sidebar order confirmed by Adam |
+| AC2 | `MailHubTests.labelFolderMergesAccountsNewestFirst` |
+| AC3 | `GmailLabelAPITests.missingLabelMakesNoThreadsRequest`, `GmailSyncTests.unresolvedRequestedLabelFinishesTwice`, `ListPlaceholderTests.labelFolderEmptyState` |
+| AC4 | `PinnedLabelsTests`, `MailHubTests.availableLabelsMergeAccountsAndExcludeSystem`; Settings by hand, confirmed by Adam |
+| AC5 | `GmailSyncTests.labelGainAndLossUpdatesFolder`, `trashedLabelledThreadStaysOutOfFolder` |
+| AC6 | `GmailLabelAPITests.listingAndSearchUseTheLabelID`, `unresolvedLabelSearchIsEmpty` |
+| AC7 | `MailHubTests.unpinCancelsSyncThenPurges`, `unpinSelectedLabelFallsBackToInbox` |
+| AC8 | `GmailSyncTests.rebuildSurvivesDeletedLabel`, `midSessionDeletedLabelIsPurged`, `failedLabelListKeepsRows`; `GmailLabelAPITests.staleLabelReloadsOnce` |
+| AC9 | `GmailSyncTests.relaunchSyncKeepsLabelFolderThreads` |
+
+Verifier note (optional follow-up): no hub test mixes an account with the label and one without it to assert no `mailboxError` on the missing side.
