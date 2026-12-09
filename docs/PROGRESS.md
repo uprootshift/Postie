@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F01
-- Phase: 02 (light-toolbar; Adam kept the toolbar dark, so skip or confirm), then 03, 04, 05 (light-composer, new)
+- Phase: 03 next (02 light-toolbar: toolbar kept dark by Adam, confirm skip; 04 after 03)
 - Branch: feature/F01-light-message-panels
-- Next step: /tdd F01 phase 05 (or the next TODO phase)
+- Next step: /tdd F01 phase 03
 - Blockers: none
 
 ## Features
@@ -40,7 +40,7 @@ Spec: docs/features/F01-light-message-panels/spec.md
 | 02 | light-toolbar | TODO | |
 | 03 | body-and-overlays | TODO | |
 | 04 | live-toggle-and-polish | TODO | |
-| 05 | light-composer | TODO | |
+| 05 | light-composer | DONE | 3ac01b3..ae3241d |
 
 ## F02 — gmail-label-folders
 Spec: docs/features/F02-gmail-label-folders/spec.md
@@ -79,6 +79,7 @@ Spec: docs/features/F04-account-colors/spec.md
 | 05 | polish-and-checks | DONE | 9b79573 |
 
 ## Log
+- 2026-12-09: F01 phase 05 (light-composer) DONE; verifier PHASE COMPLETE; manual checks confirmed by Adam (header needed preferredColorScheme).
 - 2026-12-09: F01 reopened: spec v0.4 adds AC9 (composer window light), phase 05 added. Adam asked for it.
 - 2026-12-09: F04 SHIPPED locally (no PR); verifier COMPLETE; merged to dev.
 - 2026-12-09: F04 phase 05 (polish-and-checks) DONE, verifier PHASE COMPLETE; manual steps 1-6 confirmed by Adam; ARCHITECTURE.md updated. Next: /ship-feature F04.

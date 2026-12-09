@@ -1,6 +1,6 @@
 # F01 Phase 05: Light composer window
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F01-light-message-panels/spec.md (v0.4)
 - **Covers:** F01-AC9
 
@@ -19,7 +19,7 @@ The "New message" composer window renders light when the setting is on, whatever
 - Changing composer content, editor behaviour, or the Settings window.
 
 ## Acceptance criteria
-- [ ] **F01-AC9** GIVEN setting on, dark system WHEN a composer opens THEN window, fields and editor are light; setting off or light system: unchanged; live toggle keeps draft text → `LightPanelAppearanceTests.composerIsLight` plus manual check
+- [x] **F01-AC9** GIVEN setting on, dark system WHEN a composer opens THEN window, fields and editor are light; setting off or light system: unchanged; live toggle keeps draft text → `LightPanelAppearanceTests.composerIsLight` plus manual check
 
 ## Files to create/modify
 - `Postie/PostieApp.swift` — composer `WindowGroup` (line ~63) (exists: yes)
@@ -32,6 +32,8 @@ The "New message" composer window renders light when the setting is on, whatever
 3. Setting off: composer follows the system. Turn the setting off afterwards.
 
 ## Notes (written during the build)
+- `ComposerAppearance` (in `LightPanelAppearance.swift`) sets `preferredColorScheme`, the colour-scheme environment and `window.appearance`. The AppKit value alone left the To/Subject/From header dark in the real `WindowGroup` window (hosted tests could not reproduce it), so `preferredColorScheme(.light)` was added.
+- Verifier: PHASE COMPLETE on the first commit (automated). Manual checks confirmed by Adam 2026-12-09 after the header fix (new message, reply, draft, live toggle, setting off). The header-fix commit was not re-verified separately.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
