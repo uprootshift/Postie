@@ -1,17 +1,17 @@
 # Progress
 
 ## Now
-- Feature: F01
-- Phase: all F01 phases done (01, 03, 04, 05; 02 removed)
-- Branch: feature/F01-light-message-panels
-- Next step: /ship-feature F01
+- Feature: none
+- Phase: none
+- Branch: dev
+- Next step: /feature-spec "<next idea>"
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | BUILDING | feature/F01-light-message-panels | |
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | local only (no PR) |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
 | F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | SHIPPED | feature/F04-account-colors | local only (no PR) |
@@ -97,6 +97,7 @@ Spec: docs/features/F04-account-colors/spec.md
 - 2026-12-09: F03 phase 06 DONE (move receipts, per-message Undo, banner; fixed undo target being freed after the banner); verifier PHASE COMPLETE; manual check confirmed by Adam. All phases done.
 - 2026-12-09: F03 phase 04 DONE (Move to popover, `v` key); verifier PHASE COMPLETE; manual checks 1-7 confirmed by Adam. CLAUDE.md commands now carry SWIFT_ENABLE_BATCH_MODE=NO (Xcode 27.2 compiler bug).
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F01 SHIPPED (local fork only); verifier found spec drift on AC8 (toolbar stays dark), spec fixed; manual checks confirmed earlier by Adam; merged to dev.
 - 2026-12-09: F03 phase 05 DONE (multi-select batch move, failure rollback with selection restore); verifier PHASE COMPLETE; gate red only on the two known baselines.
 - 2026-12-09: F03 phase 03 DONE (move pipeline: reader, hub, model); verifier PHASE COMPLETE; gate has env-only 513 failures.
 - 2026-12-09: F03 phase 02 DONE (MoveToLabelOptions, canMove, hub moveOptions); verifier PHASE COMPLETE.
