@@ -1,10 +1,10 @@
 # F04: Account colors
 
 - **Status:** DRAFT
-- **Version:** v0.1
+- **Version:** v0.2
 - **Owner:** Adam Morris
 - **Branch:** feature/F04-account-colors (from `dev`, which includes F03)
-- **Related:** fork-only (no upstream PR). Touches the account list in Settings, `MailThreadRow`, `ConversationHeaderView`.
+- **Related:** fork-only (no upstream PR). Touches the account list in Settings, `MailThreadRow`, `ConversationHeaderView`. Critique: `critique.md` (round 1).
 
 ## 1. Problem and outcome
 - **User story:** As a Postie user with three accounts, I want each account to have a color so that I can tell at a glance which account a message belongs to.
@@ -13,74 +13,82 @@
 
 ## 2. Scope
 ### In scope
-- Each account has a color. A new account gets the first palette color no other connected account uses (cycling when all are taken); existing accounts get theirs on first launch after this change, in the order added. The choice is stored on this Mac (`UserDefaults`, keyed by account ID, as the default account already is) and removed with the account.
-- Settings > Accounts: a "Color" button next to "Make Default" (shown for the selected account, also in the row's context menu) opens the system color panel; changes apply live. Each account row shows a small color circle before the email.
-- Message list: with 2+ connected accounts, each row has a vertical bar (about 4 pt wide, full row height, left edge) in its account's color, on read and unread rows alike and visible on the selected row. With one account, no bar.
-- Detail header: with 2+ accounts, "Account: <email>" is drawn in a capsule filled with the account color; its text is black or white, whichever has the higher contrast against that color.
-- VoiceOver is unchanged (the row and header already speak the account); the color is never the only cue.
+- Each account has a color. Palette (in order): #E5484D red, #F2A33A orange, #3FA34D green, #2F80ED blue, #8E5BD9 purple, #14A3A3 teal, #D6559B pink, #8C7A5B brown. A new account takes the first palette color no account in `AccountStore.accounts` uses; when all are taken, `palette[accounts.count % palette.count]`. Existing accounts get theirs on first launch after this change, in the order added. Stored on this Mac in `UserDefaults` as `#RRGGBB` keyed by account ID (as the default account is); removed with the account. A malformed or missing stored value counts as missing and is reassigned.
+- Settings > Accounts: a "Color…" button next to "Make Default" in the bottom button row (selected account) and a "Color…" item in the row's context menu (that row's account, which also selects it). Both open the shared system color panel (`NSColorPanel`, no opacity) through one small helper that points the panel at one account; changes apply live. The helper detaches (no further changes) when the panel closes or the selected account changes. Each account row shows a small color circle before the email (reads `AccountStore.color(for:)` directly).
+- Picked colors are converted with `NSColor(color).usingColorSpace(.sRGB)`, each component clamped to 0...1, stored as 8-bit.
+- Message list: with 2+ accounts (same `hasMultipleAccounts` rule as the existing Account line), each row has a vertical bar about 4 pt wide in its account's color, drawn as a `.background(alignment: .leading)` of the padded row content so it never changes the measured row height. Row content gets extra leading padding (bar width + 4 pt) only when a bar is shown. The bar is on read and unread rows alike. On the selected row (`backgroundProminence == .increased`) the bar gets a 1 pt white outline so it stays visible against the accent color. With one account: no bar, no padding, layout unchanged.
+- Detail header: with 2+ accounts, "Account: <email>" is drawn in a capsule filled with the account color; its text is black or white, whichever has the higher WCAG contrast. Shown for every folder that shows the Account line today, including Drafts and Outbox. Data path: `GmailConversationView` reads `hub.color(for:)` next to `email(for:)` and passes it through `ThreadDetailView` (gated by `showsAccountContext`).
+- VoiceOver is unchanged; the color is never the only cue.
 
 ### Non-goals (explicitly NOT doing)
-- Per-account colors in the sidebar, composer, notifications or Dock badge.
-- Syncing colors across Macs, or reading Gmail's own label colors.
+- Color anywhere outside the list bar, the header pill and Settings > Accounts (not sidebar, composer, From picker, notices, Outbox banner, search, menu bar, notifications or Dock badge).
+- Syncing colors across Macs, reading Gmail label colors, filtering by color.
 - Tinting the whole row, or the Account line when there is only one account.
-- A curated swatch popover or a "reset to automatic" button.
-- Changing the existing "Default" badge in the account row.
+- A swatch popover or a "reset to automatic" button.
+- Changing the existing "Default" badge.
 
 ## 3. Acceptance criteria
 **F04-AC1: Automatic distinct colors**
-- GIVEN three accounts are connected with no stored colors
-- WHEN the app starts (or a third account is added)
-- THEN each account has a different color, assigned in the order added, and the same colors are there after a relaunch
+- GIVEN three accounts with no stored colors, or a third account being added
+- WHEN the app starts or the account is added
+- THEN each gets a different palette color in the order added (a new one takes the first unused color; with more accounts than palette colors it takes `palette[count % palette.count]`), and the same colors are there after a relaunch
 
 **F04-AC2: Pick a color in Settings**
-- GIVEN an account is selected in Settings > Accounts
-- WHEN the user clicks "Color" and chooses a color in the system color panel
-- THEN that account's color changes at once in its settings row circle, in the list bars and in the header pill, and persists across relaunch
+- GIVEN an account in Settings > Accounts
+- WHEN the user chooses "Color…" (button on the selected account, or the row's context menu) and picks a color in the color panel
+- THEN that account's color changes at once in its settings circle, the list bars and the header pill, and persists across relaunch
+
+**F04-AC2b: Panel follows only its account (edge case)**
+- GIVEN the color panel is open for account A
+- WHEN the user selects account B in Settings and then changes the panel color
+- THEN B's color is unchanged (A's is changed only until the selection moves)
 
 **F04-AC3: List bar**
-- GIVEN 2+ accounts, and rows from two of them (one read, one unread, one selected)
+- GIVEN 2+ accounts, and rows from two of them (read, unread and selected)
 - WHEN the list is shown
-- THEN every row shows a bar in its own account's color; with one connected account no bar is shown and the row layout is unchanged
+- THEN every row shows a bar in its own account's color, with a white outline on the selected row; with one account no bar is shown and the row layout is unchanged
 
 **F04-AC4: Header pill with readable text**
-- GIVEN 2+ accounts and a thread open from an account
+- GIVEN 2+ accounts and a thread open from an account, in any folder including Drafts and Outbox
 - WHEN the detail header shows "Account: <email>"
-- THEN it is inside a capsule of the account's color, with black text on light colors and white text on dark ones (contrast ratio at least 4.5:1 for any chosen color, as chosen by the luminance rule)
+- THEN it is inside a capsule of the account's color, with black text on light colors and white on dark ones (contrast at least 4.5:1 for any color)
 
 **F04-AC5: Removing and reconnecting (edge case)**
 - GIVEN an account with a custom color
-- WHEN it is removed, or reconnected after "Needs sign-in"
-- THEN removal deletes its stored color (a re-added account gets a fresh automatic one); reconnecting keeps the color
+- WHEN it is removed (including a removal whose Keychain delete fails), or reconnected after "Needs sign-in"
+- THEN a successful removal deletes its stored color (a re-added account gets a fresh one); a failed removal keeps it; reconnecting keeps it
 
 ## 4. Approach (fit with the existing code)
-- **Design:** `AccountStore` (`Gmail/AccountStore.swift`) holds `colors: [String: AccountColor]` persisted in `defaults` under a new key beside `defaultAccountKey`, with `color(for:)`, `setColor(_:for:)`, assignment in `restore()` and `accept()` for accounts lacking one, and deletion in `remove(_:)`. `AccountColor` is a small new `Sendable` value (sRGB components, hex string for storage, `Color` conversion, `contrastingTextColor` from WCAG relative luminance) plus the preset palette. `MailHub` gets `color(for accountID:) -> Color?` next to `email(for:)` (`Gmail/MailHub.swift:555`), nil with fewer than 2 accounts (`hasMultipleAccounts`, line 511).
-- **UI:** `ConversationListView` passes `accountColor:` to `MailThreadRow` (like `accountEmail:` at line 64); the row draws the bar in an overlay/leading element that ignores selection prominence. `ConversationDetailView` passes the color to `ConversationHeaderView`, which wraps the Account text in a `Capsule` background. `SettingsView.swift`: `AccountRow` gets the circle; the `HStack` of buttons gets "Color", using `ColorPicker` (nearest: none in the repo; the system `ColorPicker` with `supportsOpacity: false`) bound to the store.
-- **Impacted code:** `Gmail/AccountStore.swift`, `Gmail/MailHub.swift`, `Models/AccountColor.swift` (new), `Views/MailComponents.swift`, `Views/ConversationListView.swift`, `Views/ConversationDetailView.swift`, `Views/ThreadDetailView.swift`, `Views/ConversationHeaderView.swift`, `Views/SettingsView.swift`, `Localizable.xcstrings`, tests `Tests/AccountColorTests.swift` (new), `Tests/AccountStoreTests.swift`.
-- **Data / contracts:** one `UserDefaults` dictionary of account ID → hex string; no schema or vault change (the Keychain vault stays credentials-only).
+- **Design:** `AccountStore` (`Gmail/AccountStore.swift`) holds the colors in `defaults` under a new key beside `defaultAccountKey`, with `color(for:)`, `setColor(_:for:)`, assignment in `restore()` and `accept()` for accounts lacking one, and deletion in `remove(_:)` after the vault delete succeeds. `AccountColor` is a new `Sendable` value (sRGB components, `#RRGGBB` parse/format, `Color` conversion, `contrastingTextColor` from WCAG relative luminance on gamma-decoded components) plus the palette. `MailHub.color(for accountID:) -> Color?` next to `email(for:)` (`Gmail/MailHub.swift:555`), nil unless `hasMultipleAccounts` (line 511). `AccountColorPanel` (new, `@MainActor`, `NSColorPanel.shared` target/action) is the one helper behind the button and the context-menu item; no repo precedent, so keep it minimal.
+- **UI:** `ConversationListView` passes `accountColor:` to `MailThreadRow` (like `accountEmail:`, line 64). `ConversationHeaderView` wraps the Account text in a `Capsule` background. `SettingsView.swift`: `AccountRow` gets the circle; the button row and `menu(for:)` get "Color…".
+- **Impacted code:** `Gmail/AccountStore.swift`, `Gmail/MailHub.swift`, `Models/AccountColor.swift` (new), `Views/AccountColorPanel.swift` (new), `Views/MailComponents.swift`, `Views/ConversationListView.swift`, `Views/ConversationDetailView.swift`, `Views/ThreadDetailView.swift`, `Views/ConversationHeaderView.swift`, `Views/SettingsView.swift`, `Localizable.xcstrings`, tests `Tests/AccountColorTests.swift` (new), `Tests/AccountStoreTests.swift`, `Tests/MailHubTests.swift`.
+- **Data / contracts:** one `UserDefaults` dictionary, account ID → `#RRGGBB`; no schema or vault change.
 - **Dependencies:** none.
-- **Alternatives considered:** storing the color in `StoredAccount`/Keychain (needs a vault migration for a cosmetic setting); a swatch popover (limits choice, the user asked for a picker).
+- **Alternatives considered:** color in `StoredAccount`/Keychain (vault migration for a cosmetic setting); SwiftUI `ColorPicker` (a color well, cannot sit in a context menu, shares the panel across selection changes); a swatch popover (limits choice).
 
 ## 5. Norms and safeguards
-- **Conventions:** copy the nearest pattern (CLAUDE.md); `String(localized:)`; the existing `.contextMenu` and button row in `AccountSettings`. Never log addresses.
+- **Conventions:** copy the nearest pattern (CLAUDE.md); `String(localized:)`; never log addresses.
 - **Security / privacy:** nothing leaves the Mac; no new permissions.
-- **Performance budget:** row color lookup is a dictionary read; no extra work per row beyond it.
+- **Performance:** a color change redraws the list; dragging in the panel stays responsive with 200+ rows (manual).
 - **Upstream fit:** fork-only.
 
 ## 6. Verification matrix
 
 | AC | Verification | Test / check | Runs in |
 |---|---|---|---|
-| F04-AC1 | Unit test | `AccountStoreTests/colorsAssignedDistinctAndPersisted` | phase gate |
-| F04-AC2 | Unit test + manual | `AccountStoreTests/setColorPersists`; manual: Color button, live update | phase gate, ship |
-| F04-AC3 | Unit test + manual | `MailHubTests/accountColorOnlyWithMultipleAccounts`; manual: bar on read/unread/selected rows | phase gate, ship |
-| F04-AC4 | Unit test + manual | `AccountColorTests/contrastingTextMeetsRatio` (sweep of colors, ≥ 4.5:1); manual: pill look | phase gate, ship |
-| F04-AC5 | Unit test | `AccountStoreTests/removeClearsColorReconnectKeepsIt` | phase gate |
+| F04-AC1 | Unit test | `AccountStoreTests/colorsAssignedDistinctAndPersisted` (restore, `addAccount`, more accounts than palette, malformed value) | phase gate |
+| F04-AC2 | Unit test + manual | `AccountStoreTests/setColorPersists`, `AccountColorTests/hexRoundTripAndClamp`; manual: button and context menu, live update | phase gate, ship |
+| F04-AC2b | Manual | steps below | ship |
+| F04-AC3 | Unit test + manual | `MailHubTests/accountColorOnlyWithMultipleAccounts`; manual: bars, selected outline, row height unchanged | phase gate, ship |
+| F04-AC4 | Unit test + manual | `AccountColorTests/contrastingTextMeetsRatio` (sweep, ≥ 4.5:1); manual: pill in Inbox, Drafts, Outbox | phase gate, ship |
+| F04-AC5 | Unit test | `AccountStoreTests/removeClearsColorReconnectKeepsIt` (incl. failed vault delete) | phase gate |
 
-Manual steps (`-PostieSelectionRegression` has one account; use the real app with 2+ accounts): 1. Settings > Accounts: each row shows a circle. 2. Select an account, click Color, pick a very light and a very dark color: pill text stays readable. 3. Inbox: bar on every row in its account's color, including the selected row. 4. Open a thread: "Account:" pill matches.
+Manual steps (real app, 2+ accounts): 1. Settings > Accounts: circles on rows. 2. Click Color… with an account selected, then right-click another row > Color…; pick very light and very dark colors; pill text stays readable; dragging does not jitter. 3. With the panel open, select another account, drag the color: only the intended account changes. 4. Inbox: bar on every row incl. the selected one (white outline), text shifted equally on all rows; run `ConversationListLayoutTests`. 5. Open threads in Inbox, Drafts and Outbox: pill matches. 6. Drag in the panel with 200+ rows: list stays responsive.
 
 ## 7. Open questions
-- [ ] Bar width: 4 pt assumed (Airmail's is about 5 to 10 px). Adjust after seeing it. (Adam, phase with the row)
-- [ ] The row bar and the existing unread dot both sit at the left; the bar is placed outside the dot. (best guess)
+- [ ] Bar width: 4 pt assumed (Airmail's is about 5 to 10 px). Adjust after seeing it. (Adam, row phase)
+- [ ] Palette hex values are a first guess; tweak after seeing them. (Adam)
 
 ## 8. Decision log
 - 2026-12-09 v0.1: initial draft. Adam: auto-assigned palette colors, system color panel, bar and pill only with 2+ accounts, bar on every row and visible when selected.
+- 2026-12-09 v0.2: after critique round 1. Adam: "Color…" in both the context menu and the bottom button row (one `NSColorPanel` helper serves both); white outline on the bar for the selected row; pill also in Drafts and Outbox. Added palette and cycling rule, sRGB conversion, bar as leading background, AC2b, remove-failure case, catch-all non-goal.
