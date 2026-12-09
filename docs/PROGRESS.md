@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F01
-- Phase: 04 next (03 done; 02 light-toolbar removed, AC8 covered by phase 01)
+- Phase: all F01 phases done (01, 03, 04, 05; 02 removed)
 - Branch: feature/F01-light-message-panels
-- Next step: /tdd F01 phase 04
+- Next step: /ship-feature F01
 - Blockers: none
 
 ## Features
@@ -38,7 +38,7 @@ Spec: docs/features/F01-light-message-panels/spec.md
 |---|---|---|---|
 | 01 | light-panels-spike | DONE | 5263320..2747374 |
 | 03 | body-and-overlays | DONE | (see log) |
-| 04 | live-toggle-and-polish | TODO | |
+| 04 | live-toggle-and-polish | DONE | 03e24ee..fed94cb |
 | 05 | light-composer | DONE | 3ac01b3..ae3241d |
 
 ## F02 — gmail-label-folders
@@ -81,6 +81,7 @@ Spec: docs/features/F04-account-colors/spec.md
 - 2026-12-09: F01 phase 03 (body-and-overlays) DONE; AC4 tests added (body already light, no production change); AC5 manual checks confirmed by Adam; verifier AC4 PASS. Phase 02 (light-toolbar) removed at Adam's request: toolbar stays dark, verified in phase 01.
 - 2026-12-09: F01 phase 05 (light-composer) DONE; verifier PHASE COMPLETE; manual checks confirmed by Adam (header needed preferredColorScheme).
 - 2026-12-09: F01 reopened: spec v0.4 adds AC9 (composer window light), phase 05 added. Adam asked for it.
+- 2026-12-09: F01 phase 04 (live-toggle-and-polish) DONE; AC6 characterization test (mutation-checked), README line; verifier PHASE COMPLETE; AC6b/AC7 manual checks confirmed by Adam.
 - 2026-12-09: F04 SHIPPED locally (no PR); verifier COMPLETE; merged to dev.
 - 2026-12-09: F04 phase 05 (polish-and-checks) DONE, verifier PHASE COMPLETE; manual steps 1-6 confirmed by Adam; ARCHITECTURE.md updated. Next: /ship-feature F04.
 - 2026-12-09: F04 phase 04 (list-bar) DONE, verifier PHASE COMPLETE; manual checks confirmed by Adam; white outline on selected row dropped (bar covers the highlight pill), bar widened to 8 pt and flush with the pane edge. Spec updated.
