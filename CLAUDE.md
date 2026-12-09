@@ -15,12 +15,14 @@
 The only commands skills, hooks and the verifier may use for gates. Verified by /dev-setup on 2026-12-08.
 All need `export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer` (xcode-select points at Command Line Tools).
 
-- Build: `xcodebuild build -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64' -quiet` (~4s warm)
-- Test (all): `xcodebuild test -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64'` (~22s)
-- Test (one): `xcodebuild test -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64' -only-testing:PostieTests/{TEST}` (`{TEST}` = `Class` or `Class/method`)
+- Build: `xcodebuild build -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64' SWIFT_ENABLE_BATCH_MODE=NO -quiet` (~4s warm)
+- Test (all): `xcodebuild test -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64' SWIFT_ENABLE_BATCH_MODE=NO` (~22s)
+- Test (one): `xcodebuild test -project Postie.xcodeproj -scheme Postie -destination 'platform=macOS,arch=arm64' SWIFT_ENABLE_BATCH_MODE=NO -only-testing:PostieTests/{TEST}` (`{TEST}` = `Class` or `Class/method`)
 - Lint: none
 - Format: none — do not reformat
 - Run locally: open `Postie.xcodeproj` in Xcode, scheme Postie, My Mac. Debug harness without a mailbox: launch with `-PostieSelectionRegression`.
+
+Every command carries `SWIFT_ENABLE_BATCH_MODE=NO`: Xcode 27.2's batch compile intermittently fails the test target with "'nonisolated' modifier cannot be applied" on `FixtureTransport` (`Tests/GmailTestSupport.swift`), depending on how files are grouped. The flag avoids it and changes no check.
 
 ## Known baseline failures (red as of 2026-12-08, upstream code)
 Gate = no failures beyond these two:

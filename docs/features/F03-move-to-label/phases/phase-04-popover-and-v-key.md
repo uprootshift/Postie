@@ -1,6 +1,6 @@
 # F03 Phase 04: The v key and the Move to popover
 
-- **Status:** TODO
+- **Status:** IN-PROGRESS
 - **Spec:** docs/features/F03-move-to-label/spec.md (v0.5)
 - **Covers:** F03-AC1b, F03-AC5b
 
@@ -52,6 +52,12 @@ Run with `-PostieSelectionRegression`, all four labels pinned (the default):
 
 ## Notes (written during the build)
 <!-- Discoveries, failed approaches, decisions. Read this before resuming. -->
+- 2026-12-09: before any AC was committed, `xcodebuild test` fails to compile the PostieTests target on clean HEAD (verified with `git stash -u`, and after `xcodebuild clean`): `Tests/GmailTestSupport.swift:41` "'nonisolated' modifier cannot be applied to this declaration" (`actor FixtureTransport`) and `:46` "'nonisolated' on an actor's synchronous initializer is invalid". Xcode is 27.2 (27B52). The file is outside this phase's list, so not touched.
+- 2026-12-09 diagnosis: the error is a Swift 6 batch-mode compiler bug, not a source problem. It comes and goes with how the compiler groups Tests files into batches (it passed once, after unrelated edits). `SWIFT_ENABLE_BATCH_MODE=NO` on the xcodebuild command line builds and passes every time. Tried and ruled out: moving `strippingBodyData` into the actor, `nonisolated` on `Mode`, `nonisolated` on the static func, `xcodebuild clean`, wiping DerivedData (then re-resolved packages).
+- With that flag, `MoveToLabelTests/keyHandling` and `escapeAndUnlistedLetters` pass against the real `MoveToLabelKeys` (RED was confirmed first: both failed against the stub).
+- Resolved: option chosen by the user, `SWIFT_ENABLE_BATCH_MODE=NO` added to every command in CLAUDE.md.
+- (Earlier note) Uncommitted work in tree: `Postie/Views/MoveToLabelView.swift` (stub `MoveToLabelKeys`, `handle` returns `.ignored`) and the two AC1b/AC5b tests appended to `Tests/MoveToLabelTests.swift`. They have not been run, so RED is unconfirmed.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
+
