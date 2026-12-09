@@ -44,6 +44,7 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F03 critique round 3 (READY WITH CAVEATS) answered; spec v0.5.
 - 2026-12-09: F03 critique round 2 (NOT READY) answered; spec v0.4.
 - 2026-12-09: F03 critique round 1 (NOT READY) answered; spec v0.2; rebased onto dev. Next: /critique-spec F03 round 2.
 - 2026-12-08: F03 spec v0.1 drafted.
