@@ -1,0 +1,79 @@
+import AppKit
+import SwiftUI
+import Testing
+@testable import Postie
+
+@Suite("Light message panels", .serialized, .timeLimit(.minutes(1)))
+@MainActor
+struct LightPanelAppearanceTests {
+    private struct Panels {
+        let sidebar: NSView
+        let list: NSView
+        let detail: NSView
+    }
+
+    /// Hosts the mailbox in a dark window and returns the three panels' views.
+    private func show(lightPanels: Bool?, _ body: (Panels) throws -> Void) async throws {
+        let hub = try await SelectionRegressionMail().makeHub()
+        let suiteName = "LightPanelAppearanceTests.\(UUID().uuidString)"
+        let preferences = try #require(UserDefaults(suiteName: suiteName))
+        defer { preferences.removePersistentDomain(forName: suiteName) }
+        if let lightPanels { preferences.set(lightPanels, forKey: SettingsKey.lightMessagePanels) }
+        let host = NSHostingView(rootView: GmailInboxView(hub: hub).defaultAppStorage(preferences))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1200, height: 600),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        defer { window.close() }
+        window.orderFront(nil)
+        for _ in 0..<50 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+        let split = try #require(findSplitView(in: host))
+        let items = split.arrangedSubviews
+        try #require(items.count == 3)
+        let panels = Panels(sidebar: items[0], list: items[1], detail: items[2])
+        #expect(contains(panels.sidebar, typeNamed: "<Mailbox>"))
+        #expect(contains(panels.list, typeNamed: "<ConversationKey>"))
+        try body(panels)
+    }
+
+    private func findSplitView(in view: NSView) -> NSSplitView? {
+        if let split = view as? NSSplitView, split.arrangedSubviews.count == 3 { return split }
+        return view.subviews.lazy.compactMap { findSplitView(in: $0) }.first
+    }
+
+    private func contains(_ view: NSView, typeNamed fragment: String) -> Bool {
+        "\(type(of: view))".contains(fragment) || view.subviews.contains { contains($0, typeNamed: fragment) }
+    }
+
+    private func isDark(_ view: NSView) -> Bool {
+        view.effectiveAppearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
+    }
+
+    @Test("With no stored value the list and detail follow the dark window")
+    func defaultFollowsSystem() async throws {
+        try await show(lightPanels: nil) { panels in
+            #expect(isDark(panels.list))
+            #expect(isDark(panels.detail))
+            #expect(isDark(panels.sidebar))
+        }
+    }
+
+    @Test("With the setting on the list and detail are light in a dark window")
+    func panelsAreLight() async throws {
+        try await show(lightPanels: true) { panels in
+            #expect(!isDark(panels.list))
+            #expect(!isDark(panels.detail))
+        }
+    }
+
+    @Test("With the setting on the sidebar stays dark in a dark window")
+    func sidebarStaysSystem() async throws {
+        try await show(lightPanels: true) { panels in
+            #expect(isDark(panels.sidebar))
+        }
+    }
+}
