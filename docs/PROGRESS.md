@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F03
-- Phase: none
+- Phase: 01
 - Branch: feature/F03-move-to-label
-- Next step: /plan-phases F03
+- Next step: /tdd
 - Blockers: none
 
 ## Features
@@ -13,7 +13,7 @@
 |---|---|---|---|---|
 | F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
-| F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | APPROVED | feature/F03-move-to-label | |
+| F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | PLANNED | feature/F03-move-to-label | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -53,8 +53,21 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 | 06 | pin-logic-and-purge | DONE | e711b39..9c2a141 |
 | 07 | settings-picker-and-polish | DONE | f9bd37d..07e1eb0 |
 
+## F03 — move-to-label
+Spec: docs/features/F03-move-to-label/spec.md
+
+| Phase | Title | Status | Commits |
+|---|---|---|---|
+| 01 | move-rules-and-api | TODO | |
+| 02 | options-and-can-move | TODO | |
+| 03 | move-pipeline | TODO | |
+| 04 | popover-and-v-key | TODO | |
+| 05 | multi-select-and-failures | TODO | |
+| 06 | undo-and-polish | TODO | |
+
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F03 decomposed into 6 phases (plan(F03): phases).
 - 2026-12-09: F03 spec v0.5 APPROVED by Adam.
 - 2026-12-09: F03 critique round 3 (READY WITH CAVEATS) answered; spec v0.5.
 - 2026-12-09: F03 critique round 2 (NOT READY) answered; spec v0.4.

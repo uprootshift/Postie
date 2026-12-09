@@ -1,0 +1,57 @@
+# F03 Phase 04: The v key and the Move to popover
+
+- **Status:** TODO
+- **Spec:** docs/features/F03-move-to-label/spec.md (v0.5)
+- **Covers:** F03-AC1b, F03-AC5b
+
+## Objective
+Put the data path behind the keyboard: `v` opens the popover, a letter or click moves the selected thread. After this phase the feature works for a single thread in the app.
+
+## Prerequisites
+- Phase 03 DONE (gates green).
+- `MailHub` rows entry and `InboxModel.move` exist.
+
+## Scope
+### In scope
+- `Views/MoveToLabelView.swift` (new): a `.popover` anchored to the list titled "Move to", rows with letters, first row highlighted, ↑/↓, Return, click, Escape; keys handled inside via `.onKeyPress`; focus returns to the list on close. A pure key-to-action mapping is unit-tested.
+- `.onKeyPress` for `v` on the focused list in `ConversationListView`: captures the selected keys, asks the hub for rows, opens the popover only if rows exist and the selection and folder have not changed meanwhile; ignored while the search field has focus.
+- `SelectionRegressionMail` conforms to `GmailLabelListing` returning the four sort labels, so the debug harness shows rows.
+- Strings in `Localizable.xcstrings`: "Move to", row titles (reuse existing folder titles if present), banner strings are phase 06.
+
+### NOT in scope (do not implement)
+- Menu item, toolbar button, context-menu entries (non-goals); multi-select behaviour beyond what phase 03 already does; undo.
+
+## Acceptance criteria
+- [ ] **F03-AC1b** GIVEN the popover model for rows Inbox, Messages, Services, Community, Notes WHEN opened THEN the first row is highlighted and ↑/↓ and Return choose rows → `MoveToLabelTests/keyHandling`
+- [ ] **F03-AC5b** GIVEN the popover is open WHEN Escape or an unlisted letter is pressed THEN Escape closes with no Gmail request and an unlisted letter is ignored with the popover still open → `MoveToLabelTests/escapeAndUnlistedLetters`
+- [ ] **F03-AC5b** (manual) `v` is ignored while the search field has focus and does not make the list jump to a row starting with "v" → manual checks below
+- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+
+## Files to create/modify
+- `Postie/Views/MoveToLabelView.swift` — popover view and key mapping (exists: no (new))
+- `Postie/Views/ConversationListView.swift` — `v` key handling and popover presentation; `listIsFocused` is owned by `GmailInboxView.swift:13` and passed in (exists: yes)
+- `Postie/Models/SelectionRegressionMail.swift` — `GmailLabelListing` (exists: yes)
+- `Postie/Localizable.xcstrings` — new strings (exists: yes)
+- `Tests/MoveToLabelTests.swift` — key tests (exists: yes)
+- `Tests/GmailSelectionRegressionTests.swift` — still passing with the new conformance (exists: yes)
+
+## Technical notes
+- Nearest patterns: `Views/ContactSuggestionsView.swift:36` for `.onKeyPress` (↑/↓/Return/Escape) and `Views/HTMLEditor.swift:139` for `.popover`.
+- `List` type-select may swallow letters before `.onKeyPress`; the manual check below verifies it. If it does, record the workaround here.
+- `v` must not fire from the search field, composer or detail pane (`searchIsFocused` in `GmailInboxView`).
+
+## Manual checks
+Run with `-PostieSelectionRegression`, all four labels pinned (the default):
+1. Select a thread in Inbox, list focused. Press `v` → popover "Move to" with Messages, Services, Community, Notes (no Inbox row), first row highlighted; selection does not jump to a row starting with "v".
+2. Press `x` → popover stays.
+3. Press Escape → closes, thread still selected.
+4. Click the search field, type `v` → `v` is typed, no popover.
+5. Select a thread in Trash, press `v` → nothing.
+6. Choose Messages → the thread leaves the Inbox list and selection moves to the next row.
+7. Run `GmailSelectionRegressionTests` → passes.
+
+## Notes (written during the build)
+<!-- Discoveries, failed approaches, decisions. Read this before resuming. -->
+
+## Done when
+All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
