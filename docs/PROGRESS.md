@@ -1,10 +1,10 @@
 # Progress
 
 ## Now
-- Feature: none
+- Feature: F04
 - Phase: none
-- Branch: dev
-- Next step: /feature-spec "<next idea>"
+- Branch: feature/F04-account-colors
+- Next step: /critique-spec F04
 - Blockers: none
 
 ## Features
@@ -14,6 +14,7 @@
 | F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
+| F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | SPEC | feature/F04-account-colors | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -66,6 +67,7 @@ Spec: docs/features/F03-move-to-label/spec.md
 | 06 | undo-and-polish | DONE | d44fb91..702ac6f |
 
 ## Log
+- 2026-12-09: F04 spec v0.1 drafted.
 - 2026-12-09: F03 SHIPPED (local fork only); verifier FEATURE COMPLETE; manual checks confirmed by Adam; merged to dev.
 - 2026-12-09: F03 phase 06 DONE (move receipts, per-message Undo, banner; fixed undo target being freed after the banner); verifier PHASE COMPLETE; manual check confirmed by Adam. All phases done.
 - 2026-12-09: F03 phase 04 DONE (Move to popover, `v` key); verifier PHASE COMPLETE; manual checks 1-7 confirmed by Adam. CLAUDE.md commands now carry SWIFT_ENABLE_BATCH_MODE=NO (Xcode 27.2 compiler bug).
