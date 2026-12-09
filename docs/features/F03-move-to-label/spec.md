@@ -1,7 +1,7 @@
 # F03: Move to label shortcut (v)
 
 - **Status:** DRAFT
-- **Version:** v0.2
+- **Version:** v0.3
 - **Owner:** Adam Morris
 - **Branch:** feature/F03-move-to-label (from `dev`, which includes F02)
 - **Related:** fork-only (no upstream PR). Builds on F02 (`PinnedLabels`, `GmailLabelListing`). Lifts F02's non-goal "applying or removing labels", for the four sort labels and Inbox only. Critique: `critique.md` (round 1).
@@ -21,7 +21,7 @@ Terms: the "sort labels" are Messages, Services, Community, Notes (fixed; `Pinne
 - The change applies to received messages only. Messages the user sent keep their labels, so they stay in Sent.
 - The move also marks the thread read: UNREAD is removed from every received message in it.
 - Works in Inbox, Sent, Archive, label folders and on search results. Not in Outbox, Drafts, Trash or Junk, nor on search results carrying TRASH or SPAM (Gmail keeps those hidden from the target folder).
-- Multi-selection, each thread in its own account. One Undo per action, with the normal undo banner and Edit > Undo (`removalNotice`).
+- Multi-selection, each thread in its own account. If some selected threads cannot be moved (Trash, Junk, Outbox, Drafts, or a search result tagged TRASH or SPAM), `v` still works: the popup applies to the movable ones and the others are left exactly as they are. `v` does nothing only when none can be moved. One Undo per action, with the normal undo banner and Edit > Undo (`removalNotice`).
 - After a move, a thread that no longer belongs in the open folder leaves the list at once (optimistic, rolled back on failure). One that still belongs (Sent, Archive, search results) stays, with its labels updated in place.
 
 ### Non-goals (explicitly NOT doing)
@@ -57,17 +57,17 @@ Terms: the "sort labels" are Messages, Services, Community, Notes (fixed; `Pinne
 - GIVEN the popup is open
 - WHEN the user presses Escape, or a letter not listed
 - THEN Escape closes it with no Gmail request and the selection unchanged; an unlisted letter is ignored and the popup stays open
-- AND `v` does nothing with no selection, in Outbox, Drafts, Trash or Junk, on a search result with TRASH or SPAM, or while the search field has focus
+- AND `v` does nothing when no selected thread can be moved (no selection, Outbox, Drafts, Trash, Junk, search results with TRASH or SPAM), or while the search field has focus
 
 **F03-AC6: Thread stays in its folder**
 - GIVEN a thread selected in Sent (or Archive, or a search result)
 - WHEN the user moves it to Notes
 - THEN it stays in the list with its labels updated and is marked read; outside search it leaves only if it no longer belongs to that folder
 
-**F03-AC7: Multi-select across accounts**
-- GIVEN three threads from two accounts are selected
+**F03-AC7: Multi-select across accounts, some unmovable**
+- GIVEN three threads from two accounts are selected, plus a search-result thread tagged TRASH
 - WHEN the user moves them to Messages
-- THEN each is modified in its own account using that account's label IDs
+- THEN each movable thread is modified in its own account using that account's label IDs, the TRASH one is not modified and stays selected and listed, and one Undo covers only the moved threads
 
 **F03-AC8: Failure rolls back (edge case)**
 - GIVEN Gmail rejects the change for one thread
@@ -110,12 +110,11 @@ Terms: the "sort labels" are Messages, Services, Community, Notes (fixed; `Pinne
 Manual steps (debug harness `-PostieSelectionRegression`): 1. Select a thread in Inbox, list focused. 2. Press `v`: popup "Move to" with rows Messages, Services, Community, Notes (no Inbox row), selection does not jump to a row starting with "v". 3. Press `x`: popup stays. 4. Press Escape: closes, thread still selected. 5. Click the search field, type `v`: `v` is typed, no popup. 6. Select a thread in Trash, press `v`: nothing.
 
 ## 7. Open questions
-- [ ] "From the sender" is read as: change only received messages (not labelled SENT), leave the user's sent messages alone. Correct? (Adam, before phases)
-- [ ] Undo also restores UNREAD on messages the move marked read. (best guess: yes)
 - [ ] In search results the own-folder rule uses the folder being searched; with no single folder, all rows show. (best guess)
 - [ ] `messages/batchModify` replaces `threads/modify`; confirm the endpoint and its 1000-id limit in phase 1.
-- [ ] A selection where any thread is unmovable disables `v` for all, as archive and trash do. (best guess)
+- [ ] `MailActions` (archive/trash) disable for a mixed selection, but `v` filters instead; the popup's label list uses only the movable threads' accounts. (best guess)
 
 ## 8. Decision log
+- 2026-12-09 v0.3: Adam confirmed: move changes received messages only; Undo restores UNREAD; a mixed selection moves the movable threads and leaves the rest untouched.
 - 2026-12-08 v0.1: initial draft. Adam: exclusive move; Inbox drops the four labels; options only when pinned; multi-select, Undo and search results in scope.
 - 2026-12-09 v0.2: after critique round 1. Adam: move touches received messages only, not sent; own-folder option hidden; moves do not remove a thread from search results; Inbox drops all four labels, pinned or not; moving marks the thread read. Added: Trash/Junk excluded, `canMove`, per-account label resolution, ID-based mutation, `MailRemovalKind`, strings, popup keys, manual steps. Rebased onto `dev` (F02 shipped); branch question closed.
