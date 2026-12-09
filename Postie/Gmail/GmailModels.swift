@@ -31,6 +31,13 @@ nonisolated struct GmailMessage: Identifiable, Equatable, Sendable {
     var labelIDs: Set<String>
 }
 
+/// The labels one message gains and loses in a move to a label.
+nonisolated struct GmailMessageChange: Equatable, Sendable {
+    let messageID: String
+    let add: Set<String>
+    let remove: Set<String>
+}
+
 nonisolated struct GmailConversation: Identifiable, Equatable, Sendable {
     let id: String
     let subject: String
@@ -46,6 +53,41 @@ nonisolated struct GmailConversation: Identifiable, Equatable, Sendable {
         GmailConversation(id: id, subject: subject, messages: messages.map { message in
             var message = message
             if on { message.labelIDs.insert(label) } else { message.labelIDs.remove(label) }
+            return message
+        })
+    }
+
+    /// What a move to `target` (a sort label ID or "INBOX") changes, per message; messages with nothing to change are left out.
+    /// SENT and DRAFT never change, and drafts are never touched. From Sent only sent messages change and nothing is marked read.
+    func moveChanges(to target: String, sortIDs: Set<String>, fromSent: Bool) -> [GmailMessageChange] {
+        let cleared = sortIDs.union(["INBOX"]).subtracting([target])
+        return messages.compactMap { message in
+            let labels = message.labelIDs
+            guard !labels.contains("DRAFT") else { return nil }
+            let sent = labels.contains("SENT")
+            var add: Set<String> = []
+            var remove = cleared
+            if sent {
+                if fromSent { add.insert(target) }
+            } else {
+                if fromSent { return nil }
+                add.insert(target)
+                remove.insert("UNREAD")
+            }
+            add.subtract(labels)
+            remove.formIntersection(labels)
+            return add.isEmpty && remove.isEmpty ? nil : GmailMessageChange(messageID: message.id, add: add, remove: remove)
+        }
+    }
+
+    /// A copy with the move applied, mirroring what `moveChanges` sends to Gmail.
+    func moved(to target: String, sortIDs: Set<String>, fromSent: Bool) -> GmailConversation {
+        let changes = Dictionary(uniqueKeysWithValues: moveChanges(to: target, sortIDs: sortIDs, fromSent: fromSent).map { ($0.messageID, $0) })
+        return GmailConversation(id: id, subject: subject, messages: messages.map { message in
+            guard let change = changes[message.id] else { return message }
+            var message = message
+            message.labelIDs.subtract(change.remove)
+            message.labelIDs.formUnion(change.add)
             return message
         })
     }

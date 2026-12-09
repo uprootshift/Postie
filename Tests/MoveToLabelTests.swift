@@ -1,0 +1,73 @@
+import Foundation
+import Testing
+@testable import Postie
+
+@Suite("Move to label rules", .timeLimit(.minutes(1)))
+@MainActor
+struct MoveToLabelTests {
+    static let sortIDs: Set<String> = ["L_msg", "L_svc", "L_com", "L_note"]
+
+    static func message(_ id: String, _ labels: Set<String>) -> GmailMessage {
+        GmailMessage(id: id, senderName: "Sender", senderEmail: "sender@example.com", recipient: "me@example.com",
+                     cc: "", date: Date(timeIntervalSince1970: 1_700_000_000), snippet: "", body: "", labelIDs: labels)
+    }
+
+    static func thread(_ messages: [GmailMessage]) -> GmailConversation {
+        GmailConversation(id: "t", subject: "Subject", messages: messages)
+    }
+
+    static func labels(_ conversation: GmailConversation, _ id: String) -> Set<String>? {
+        conversation.messages.first { $0.id == id }?.labelIDs
+    }
+
+    @Test("A sort-label move files received mail, clears the old folder, and leaves SENT and drafts alone")
+    func moveToSortLabelRules() {
+        let thread = Self.thread([
+            Self.message("read", ["INBOX", "L_note", "STARRED"]),
+            Self.message("unread", ["INBOX", "UNREAD", "L_com"]),
+            Self.message("sent", ["SENT", "L_svc", "L_note"]),
+            Self.message("draft", ["DRAFT", "L_svc"])
+        ])
+        let moved = thread.moved(to: "L_msg", sortIDs: Self.sortIDs, fromSent: false)
+        #expect(Self.labels(moved, "read") == ["L_msg", "STARRED"])
+        #expect(Self.labels(moved, "unread") == ["L_msg"])
+        #expect(Self.labels(moved, "sent") == ["SENT"])
+        #expect(Self.labels(moved, "draft") == ["DRAFT", "L_svc"])
+
+        let changes = thread.moveChanges(to: "L_msg", sortIDs: Self.sortIDs, fromSent: false)
+        #expect(changes.map(\.messageID) == ["read", "unread", "sent"])
+        let unread = changes[1]
+        #expect(unread.add == ["L_msg"])
+        #expect(unread.remove == ["INBOX", "UNREAD", "L_com"])
+    }
+
+    @Test("Moving to Inbox removes every sort label", arguments: [
+        ["L_msg"], ["L_svc", "L_note"], ["L_msg", "L_svc", "L_com", "L_note"]
+    ] as [Set<String>])
+    func moveToInboxRemovesEverySortLabel(carried: Set<String>) {
+        let thread = Self.thread([
+            Self.message("received", carried.union(["UNREAD", "STARRED"])),
+            Self.message("sent", carried.union(["SENT"])),
+            Self.message("draft", ["DRAFT"])
+        ])
+        let moved = thread.moved(to: "INBOX", sortIDs: Self.sortIDs, fromSent: false)
+        #expect(Self.labels(moved, "received") == ["INBOX", "STARRED"])
+        #expect(Self.labels(moved, "sent") == ["SENT"])
+        #expect(Self.labels(moved, "draft") == ["DRAFT"])
+    }
+
+    @Test("A move from Sent changes only the sent messages and marks nothing read")
+    func moveFromSentTouchesOnlySent() {
+        let thread = Self.thread([
+            Self.message("sent1", ["SENT", "INBOX", "L_note"]),
+            Self.message("received", ["INBOX", "UNREAD"]),
+            Self.message("sent2", ["SENT", "L_svc"])
+        ])
+        let moved = thread.moved(to: "L_msg", sortIDs: Self.sortIDs, fromSent: true)
+        #expect(Self.labels(moved, "sent1") == ["SENT", "L_msg"])
+        #expect(Self.labels(moved, "sent2") == ["SENT", "L_msg"])
+        #expect(Self.labels(moved, "received") == ["INBOX", "UNREAD"])
+        let changes = thread.moveChanges(to: "L_msg", sortIDs: Self.sortIDs, fromSent: true)
+        #expect(changes.map(\.messageID) == ["sent1", "sent2"])
+    }
+}
