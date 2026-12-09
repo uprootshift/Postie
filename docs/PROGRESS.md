@@ -4,7 +4,7 @@
 - Feature: F04
 - Phase: none
 - Branch: feature/F04-account-colors
-- Next step: /critique-spec F04 (round 2) or approve v0.2
+- Next step: approve F04 spec v0.3, then /decompose F04
 - Blockers: none
 
 ## Features
@@ -67,6 +67,7 @@ Spec: docs/features/F03-move-to-label/spec.md
 | 06 | undo-and-polish | DONE | d44fb91..702ac6f |
 
 ## Log
+- 2026-12-09: F04 critique round 2 (READY WITH CAVEATS) answered; spec v0.3.
 - 2026-12-09: F04 critique round 1 (READY WITH CAVEATS) answered; spec v0.2.
 - 2026-12-09: F04 spec v0.1 drafted.
 - 2026-12-09: F03 SHIPPED (local fork only); verifier FEATURE COMPLETE; manual checks confirmed by Adam; merged to dev.

@@ -1,3 +1,38 @@
+# Critique: F04 Account colors (spec v0.2) — Round 2 — 2026-12-09
+
+**Score:** READY WITH CAVEATS
+**Summary:** v0.2 resolves every round 1 issue. The palette, the sRGB conversion, the bar as a leading background, the selected-row outline, the header data path, the remove-failure case and the non-goals are now all written down, and they match the code (`AccountStore.swift`, `MailHub.swift:511/555`, `ConversationListView.swift:62-66`, `MailComponents.swift:95-98`, `ConversationDetailView.swift:82-111`, `SettingsView.swift:46-108`). Two gaps are left that would produce visible bugs if the spec were followed literally: colors that live only in `UserDefaults` are not observable, so changes would not apply live; and the "detach on selection change" rule cancels the context-menu path for a row that was not already selected. The rest are small precision fixes.
+
+### Round 1 issues resolved
+All 11 are resolved: palette and cycling rule, context-menu path (`AccountColorPanel`), selection-change hazard (AC2b), sRGB conversion and the malformed-value rule, bar layout (leading background with conditional padding), selected-row visibility (white outline), `MailHubTests` and the header data path, the `hasMultipleAccounts` rule and the Settings circle source, `accept()` and remove-failure tests, the drag-responsiveness step, and the catch-all non-goal.
+
+## Issues
+- 🟡 [§4 Design: "holds the colors in `defaults`"; AC2 "changes at once"] `AccountStore` is `@Observable`, but `UserDefaults` reads are not tracked. If `color(for:)` reads `defaults` directly, the list bars, header pill and Settings circle do not redraw when the panel changes a color, and AC2 fails. The existing default-account setting avoids this with an observed mirror: `storedDefaultID`, loaded in `init` and written alongside `defaults.set` (`AccountStore.swift:26, 49, 71-75`). → Add to §4 Design: "`AccountStore` keeps an observed `private(set) var colors: [String: AccountColor]`, loaded from `defaults` in `init` (like `storedDefaultID`). Every assignment, `setColor` and removal updates both. `color(for:) -> AccountColor?` reads `colors`." `MailHub.color(for:)` and `GmailConversationView.init` (called during the parent's body) then pick up changes through Observation, the same way `email(for:)` does.
+- 🟡 [§2 Settings: context menu "also selects it" + helper "detaches when ... the selected account changes"] When the user right-clicks a row that is not selected, the menu action sets `selection = B` and points the panel at B. SwiftUI then runs `.onChange(of: selection)` after the action returns. If that handler detaches the panel, the B session is cancelled the moment it starts, and dragging changes nothing. → Make the rule depend on the account rather than the event: "On a selection change, detach only if the new selection is not the panel's current account (`if panel.accountID != selection { panel.detach() }`)." Also detach when `AccountSettings` disappears (Settings window closed or tab switched), which §2 does not cover today. Add manual step 2b: "right-click an unselected row > Color…, drag: that row's color changes."
+- 🟡 [§2 cycling rule, AC1] `palette[accounts.count % palette.count]` does not say whether `count` is taken before or after the new account is appended (`accept()` appends at the end). In `restore()`, where several accounts may lack colors, `accounts.count` is the same for each of them, so every account past the eighth gets the same color. → Make it a pure function of the account's position: "Account at index `i` in addition order (`accounts` is sorted by `addedAt`) takes the first palette color not used by any other account; if all are used, `palette[i % palette.count]`." Put it as a static func on `AccountColor` (e.g. `AccountColor.automatic(index:used:)`) so `AccountColorTests` can cover it without a store.
+- 🟢 [§6 F04-AC5 test "incl. failed vault delete"] `MemoryAccountVault.delete` never throws (`AccountVault.swift:82`), and the tests have no throwing vault. → Name the double in §4 Impacted code: "a small `FailingDeleteVault` (wraps `MemoryAccountVault`, `delete` throws) in `Tests/AccountStoreTests.swift`."
+- 🟢 [§2 Message list: bar placement] The row applies `.padding(.vertical, 6)` → `.fixedSize(vertical:)` → `.background(NativeListRowSizing())` (`MailComponents.swift:95-98`). The new leading padding and the bar must go before `.fixedSize`, or the horizontal padding is not part of the measured content and the bar does not cover the full padded height. → Add: "Insert `.padding(.leading, …)` and the bar `.background` between `.padding(.vertical, 6)` and `.fixedSize`." The extra leading padding narrows the text and can change how the preview wraps, and `NativeListRowSizing` re-measures on frame changes, so this is fine. Point manual step 4 at the moment a second account connects.
+- 🟢 [AC2b THEN] "A's is changed only until the selection moves" reads as if A could change after the move. Manual step 3, "only the intended account changes", is also unclear about which account is intended. → THEN: "neither A's nor B's color changes after the selection moves; the panel no longer edits any account until Color… is chosen again." Step 3 expected result: "no account's color changes."
+- 🟢 [§4 Design: `setColor(_:for:)`] Not guarded. A late panel action after removal could write an orphan key. → "`setColor` ignores IDs not in `accounts` (like `setDefault`)."
+- 🟢 [§4 `AccountColorPanel`] The spec does not say in what order to open the panel. Setting `NSColorPanel.shared.color` after the target/action is attached may echo the previous panel color onto the account. I believe this is the case but have not verified it. → "Set `showsAlpha = false` and `color` to the account's current color first, then set target/action, then `orderFront`."
+- 🟢 [Tests/harness writing real defaults] `restore()` will now write color keys. `AccountStore(vault: MemoryAccountVault(...))` with the default `.standard` is used in `GoogleCalendarTests.swift:210`, `SelectionRegressionMail.swift:35` and the local-account launch mode (`PostieApp.swift:47`), so fixture IDs leak into the app's real preferences. The leaked keys do no harm (assignment only looks at current accounts). → Either accept this and say so, or pass a throwaway suite in `GoogleCalendarTests`. Do not change the app paths for this.
+
+## Questions for the author
+- Should the panel also detach when the Settings window closes, or should a still-open panel keep editing the last account? The spec only covers panel close and selection change. The recommendation above is to detach.
+- When there are more than eight accounts, is a repeated color acceptable (the spec implies yes), or should AC1 say "distinct for up to 8 accounts"?
+
+## Revision checklist
+- [ ] §4 Design: add an observed `colors` mirror in `AccountStore` (the `storedDefaultID` pattern); `color(for:) -> AccountColor?` reads it.
+- [ ] §2: change the panel detach rule to "selection differs from the panel's account", add detach on Settings disappear, add manual step 2b.
+- [ ] §2/AC1: restate the cycling rule by index `i`; make it a static func on `AccountColor` with a unit test.
+- [ ] §4/§6: name the throwing-delete vault double.
+- [ ] §2: put the bar and padding before `.fixedSize`.
+- [ ] Reword AC2b THEN and manual step 3's expected result.
+- [ ] Guard `setColor` for unknown IDs; list the panel open order.
+- [ ] Decide on test and harness defaults leakage (accept, or use a suite in `GoogleCalendarTests`).
+
+---
+
 # Critique: F04 Account colors (spec v0.1) — Round 1 — 2026-12-09
 
 **Score:** READY WITH CAVEATS
