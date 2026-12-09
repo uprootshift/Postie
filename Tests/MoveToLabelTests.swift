@@ -3,7 +3,6 @@ import Testing
 @testable import Postie
 
 @Suite("Move to label rules", .timeLimit(.minutes(1)))
-@MainActor
 struct MoveToLabelTests {
     static let sortIDs: Set<String> = ["L_msg", "L_svc", "L_com", "L_note"]
 
@@ -69,5 +68,20 @@ struct MoveToLabelTests {
         #expect(Self.labels(moved, "received") == ["INBOX", "UNREAD"])
         let changes = thread.moveChanges(to: "L_msg", sortIDs: Self.sortIDs, fromSent: true)
         #expect(changes.map(\.messageID) == ["sent1", "sent2"])
+    }
+}
+
+@Suite("Move to label options", .timeLimit(.minutes(1)))
+struct MoveToLabelOptionsTests {
+    static let allLabels: [String: String] = ["messages": "L_msg", "services": "L_svc", "community": "L_com", "notes": "L_note"]
+    static let allPinned = ["Messages", "Services", "Community", "Notes"]
+
+    static func titles(_ rows: [MoveToLabelOptions.Row]) -> [String] { rows.map(\.title) }
+
+    @Test("Every option is listed, in order, with its letter")
+    func optionsListed() {
+        let rows = MoveToLabelOptions.rows(openFolder: .sent, searchScope: nil, pinned: Self.allPinned, accountLabels: [Self.allLabels])
+        #expect(Self.titles(rows) == ["Inbox", "Messages", "Services", "Community", "Notes"])
+        #expect(rows.map(\.letter) == ["i", "m", "s", "c", "n"])
     }
 }
