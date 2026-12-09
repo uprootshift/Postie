@@ -51,6 +51,12 @@ Sparkle updates. Fork of igorkulman/Postie. Sources ~11.5k lines in `Postie/`, 4
 - Undo: `MailRemovalReceipt.kind` is `archive`, `trash` or `move(to:)`. A move receipt keeps `priorLabels` (INBOX, UNREAD, sort labels) per modified message;
   `restoreRemoval` sends one `modifyMessages` per distinct prior state and never untrashes. Banner icon `folder.fill`, Undo name "Move".
 
+## Account colors (F04)
+- `Models/AccountColor.swift`: sRGB color value (hex string round-trip, clamped), fixed `palette`, `automatic(index:used:)` picks the first unused palette color (cycles past eight), `contrastingTextColor` keeps text at 4.5:1 or better.
+- `AccountStore.colors` (observed mirror of `UserDefaults` key `accountColors`, account ID to hex): assigned on open and `addAccount`, malformed values reassigned, `setColor` writes, removing an account clears its color, reconnecting keeps it. `MailHub.color(for:)` returns a color only with 2+ accounts.
+- `Views/AccountColorPanel.swift`: one helper over `NSColorPanel` for the Settings "Color…" button and context menu; updates only the attached account, detaches on selection change and when Settings closes.
+- Display: leading bar on every list row (`MailComponents`, 8 pt, row height unchanged) and a capsule behind the Account line in `ConversationHeaderView`, used in Inbox, Drafts and Outbox.
+
 ## Persistence and external APIs
 - SQLite cache (GRDB 7.11.1 pinned); Keychain via `KeychainAccountVault`; Outbox and draft recovery files in Application Support.
 - Gmail, People v1, Calendar v3 (`calendars/primary/events`, optional scope). OAuth installed-app + PKCE, no secret,
