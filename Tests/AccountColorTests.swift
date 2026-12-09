@@ -6,7 +6,9 @@ import Testing
 struct AccountColorTests {
     @Test("The palette is the eight specified colors, in order")
     func paletteOrder() {
-        #expect(AccountColor.palette.count == 8)
+        #expect(AccountColor.palette.map(\.hex) == [
+            "#E5484D", "#F2A33A", "#3FA34D", "#2F80ED", "#8E5BD9", "#14A3A3", "#D6559B", "#8C7A5B"
+        ])
     }
 
     @Test("A new account takes the first unused palette color; past eight, the palette cycles by index")
