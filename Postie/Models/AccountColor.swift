@@ -26,4 +26,19 @@ nonisolated struct AccountColor: Sendable, Hashable {
     static func automatic(index: Int, used: Set<AccountColor>) -> AccountColor {
         palette.first { !used.contains($0) } ?? palette[index % palette.count]
     }
+
+    /// Black or white, whichever has the higher WCAG contrast against this color.
+    var textIsBlack: Bool {
+        let black = (luminance + 0.05) / 0.05
+        let white = 1.05 / (luminance + 0.05)
+        return black >= white
+    }
+
+    var contrastingTextColor: Color { textIsBlack ? .black : .white }
+
+    /// WCAG relative luminance from gamma-decoded sRGB components.
+    var luminance: Double {
+        func decode(_ c: Double) -> Double { c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4) }
+        return 0.2126 * decode(red) + 0.7152 * decode(green) + 0.0722 * decode(blue)
+    }
 }
