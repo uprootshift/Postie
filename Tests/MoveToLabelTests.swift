@@ -310,3 +310,36 @@ extension MoveToLabelTests {
         #expect(hub.conversation(for: Self.key("hit"))?.labelIDs == ["L_note"])
     }
 }
+
+extension MoveToLabelTests {
+    static let popoverRows = ["Inbox", "Messages", "Services", "Community", "Notes"].map {
+        MoveToLabelOptions.Row(title: $0, letter: String($0.lowercased().first!))
+    }
+
+    @Test("The first row starts highlighted; arrows move it and wrap; Return and letters choose")
+    func keyHandling() {
+        var keys = MoveToLabelKeys(rows: Self.popoverRows)
+        #expect(keys.highlighted == 0)
+        #expect(keys.handle(.down) == .handled)
+        #expect(keys.highlighted == 1)
+        #expect(keys.handle(.return) == .choose(Self.popoverRows[1]))
+        #expect(keys.handle(.up) == .handled)
+        #expect(keys.handle(.up) == .handled)
+        #expect(keys.highlighted == 4)
+        #expect(keys.handle(.down) == .handled)
+        #expect(keys.highlighted == 0)
+        #expect(keys.handle(.character("c")) == .choose(Self.popoverRows[3]))
+        #expect(keys.handle(.character("C")) == .choose(Self.popoverRows[3]))
+    }
+
+    @Test("Escape closes without choosing; a letter with no row is ignored and the popover stays")
+    func escapeAndUnlistedLetters() {
+        var keys = MoveToLabelKeys(rows: Self.popoverRows)
+        #expect(keys.handle(.character("x")) == .ignored)
+        #expect(keys.highlighted == 0)
+        #expect(keys.handle(.escape) == .close)
+        var none = MoveToLabelKeys(rows: [])
+        #expect(none.handle(.return) == .ignored)
+        #expect(none.handle(.down) == .ignored)
+    }
+}
