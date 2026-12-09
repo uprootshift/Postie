@@ -11,7 +11,7 @@
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | BUILDING | feature/F01-light-message-panels | |
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | APPROVED | feature/F03-move-to-label | |
 
