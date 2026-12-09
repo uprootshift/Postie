@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F03
-- Phase: 02
+- Phase: 03
 - Branch: feature/F03-move-to-label
 - Next step: /tdd
 - Blockers: none
@@ -59,7 +59,7 @@ Spec: docs/features/F03-move-to-label/spec.md
 | Phase | Title | Status | Commits |
 |---|---|---|---|
 | 01 | move-rules-and-api | DONE | eb4ecb9..431fa3d |
-| 02 | options-and-can-move | TODO | |
+| 02 | options-and-can-move | DONE | 96daa44..07f8aa1 |
 | 03 | move-pipeline | TODO | |
 | 04 | popover-and-v-key | TODO | |
 | 05 | multi-select-and-failures | TODO | |
@@ -67,6 +67,7 @@ Spec: docs/features/F03-move-to-label/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F03 phase 02 DONE (MoveToLabelOptions, canMove, hub moveOptions); verifier PHASE COMPLETE.
 - 2026-12-09: F03 phase 01 DONE (move rules + modifyMessages); verifier PHASE COMPLETE.
 - 2026-12-09: F03 decomposed into 6 phases (plan(F03): phases).
 - 2026-12-09: F03 spec v0.5 APPROVED by Adam.
