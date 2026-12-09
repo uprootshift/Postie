@@ -734,7 +734,8 @@ final class MailHub {
     }
 
     @discardableResult
-    func move(_ key: ConversationKey, to target: String, onRemoved: () -> Void = {}) async -> Bool {
+    func move(_ key: ConversationKey, to target: String, onRemoved: () -> Void = {},
+              onAccepted: (MailRemovalReceipt) -> Void = { _ in }) async -> Bool {
         guard canMove(key), let conversation = conversation(for: key), let session = session(for: key.accountID) else { return false }
         let generation = searchGeneration
         var leaving = false
@@ -746,6 +747,8 @@ final class MailHub {
         }, onMoved: { [self] moved in
             guard searchGeneration == generation else { return }
             updateSearchResult(key) { _ in moved }
+        }, onAccepted: { prior in
+            onAccepted(MailRemovalReceipt(key: key, kind: .move(to: target), labels: conversation.labelIDs, priorLabels: prior))
         })
     }
 

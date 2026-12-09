@@ -315,7 +315,8 @@ final class GmailReaderStore {
     /// Returns false (with `mailboxError` set) when Gmail rejects a change.
     @discardableResult
     func move(_ conversation: GmailConversation, to target: String, fromSent: Bool, fromSearch: Bool,
-              onLeaving: () -> Void = {}, onMoved: (GmailConversation) -> Void = { _ in }) async -> Bool {
+              onLeaving: () -> Void = {}, onMoved: (GmailConversation) -> Void = { _ in },
+              onAccepted: ([String: Set<String>]) -> Void = { _ in }) async -> Bool {
         guard let mutator, let map = await labelIDs() else { return false }
         let targetID = target == "Inbox" ? "INBOX" : map[target.lowercased()]
         guard let targetID else { return false }
@@ -323,6 +324,10 @@ final class GmailReaderStore {
         let moved = conversation.moved(to: targetID, sortIDs: sortIDs, fromSent: fromSent)
         let leaves = !fromSearch && !moved.belongs(to: mailbox, labelMap: map)
         let changes = conversation.moveChanges(to: targetID, sortIDs: sortIDs, fromSent: fromSent)
+        let tracked = sortIDs.union(["INBOX", "UNREAD"])
+        let prior = Dictionary(uniqueKeysWithValues: changes.compactMap { change in
+            conversation.messages.first { $0.id == change.messageID }.map { (change.messageID, $0.labelIDs.intersection(tracked)) }
+        })
         let sentIDs = Set(conversation.messages.filter { $0.labelIDs.contains("SENT") }.map(\.id))
         let startedFolder = folderGeneration
         if leaves { onLeaving() }
@@ -341,6 +346,7 @@ final class GmailReaderStore {
         guard folderGeneration == startedFolder else { return true }
         mailboxMutationGeneration.advance()
         mailboxError = nil
+        onAccepted(prior)
         let id = conversation.id
         if leaves {
             conversations.removeAll { $0.id == id }
@@ -364,11 +370,22 @@ final class GmailReaderStore {
         guard let mutator else { throw GmailError.permissionRequired }
         let startedAccount = accountGeneration
         mailboxMutationGeneration.advance()
-        if !receipt.archiving {
-            try await mutator.untrash(threadID: receipt.key.threadID)
-            try await mutator.setLabel("SPAM", on: receipt.labels.contains("SPAM"), threadID: receipt.key.threadID)
+        switch receipt.kind {
+        case .move:
+            guard let map = await labelIDs() else { throw GmailError.permissionRequired }
+            let scope = Set(MoveToLabelOptions.sortLabels.compactMap { map[$0.name.lowercased()] }).union(["INBOX", "UNREAD"])
+            // One call per distinct prior state; only INBOX, UNREAD and sort labels are touched.
+            let groups = Dictionary(grouping: receipt.priorLabels.keys.sorted()) { receipt.priorLabels[$0, default: []].intersection(scope) }
+            for (prior, ids) in groups.sorted(by: { $0.value[0] < $1.value[0] }) {
+                try await mutator.modifyMessages(ids: ids, add: prior.sorted(), remove: scope.subtracting(prior).sorted())
+            }
+        case .archive, .trash:
+            if receipt.kind == .trash {
+                try await mutator.untrash(threadID: receipt.key.threadID)
+                try await mutator.setLabel("SPAM", on: receipt.labels.contains("SPAM"), threadID: receipt.key.threadID)
+            }
+            try await mutator.setLabel("INBOX", on: receipt.labels.contains("INBOX"), threadID: receipt.key.threadID)
         }
-        try await mutator.setLabel("INBOX", on: receipt.labels.contains("INBOX"), threadID: receipt.key.threadID)
         mailboxMutationGeneration.advance()
         // A refresh already in flight will discard its pre-mutation response. Wait for it, then fetch again.
         while isLoadingMailbox {

@@ -309,6 +309,7 @@ final class InboxModel {
         let neighbors = ordered.last.flatMap { visible.firstIndex(of: $0) }
             .map { Array(visible.dropFirst($0 + 1)) + visible.prefix($0).reversed() } ?? []
         var anyMoved = false
+        var receipts: [MailRemovalReceipt] = []
         let operations = ordered.compactMap { key -> Task<Void, Never>? in
             guard let token = selection.beginRemoval(of: key, visibleIDs: conversationKeys) else { return nil }
             let (mailbox, query, scope) = (hub.mailbox, hub.searchQuery, hub.searchScope)
@@ -323,7 +324,7 @@ final class InboxModel {
                         if composer == nil { listFocusRequest += 1 }
                     }
                 }
-                let accepted = await hub.move(key, to: target, onRemoved: onRemoved)
+                let accepted = await hub.move(key, to: target, onRemoved: onRemoved) { receipts.append($0) }
                 if accepted, left { anyMoved = true }
                 selection.finishRemoval(token, removed: false, visibleIDs: conversationKeys)
                 // Restore only if nothing else changed the selection since this move advanced it.
@@ -335,6 +336,7 @@ final class InboxModel {
         }
         return Task {
             for operation in operations { await operation.value }
+            registerRemovalUndo(receipts)
             if wasMultiple, anyMoved, !multipleSelection.isEmpty {
                 select(neighbors.first { conversationKeys.contains($0) })
             }

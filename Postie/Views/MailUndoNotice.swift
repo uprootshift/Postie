@@ -31,6 +31,10 @@ struct MailUndoNotice: View {
     private var symbol: String {
         if operation.isUndone { return "arrow.uturn.backward" }
         if operation.error != nil { return "exclamationmark.triangle.fill" }
-        return operation.archiving ? "archivebox.fill" : "trash.fill"
+        switch operation.kind {
+        case .archive: return "archivebox.fill"
+        case .trash: return "trash.fill"
+        case .move: return "folder.fill"
+        }
     }
 }

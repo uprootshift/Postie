@@ -436,3 +436,27 @@ extension MoveToLabelTests {
         #expect(none.handle(.down) == .ignored)
     }
 }
+
+extension MoveToLabelTests {
+    @Test("Undo puts every modified message's Inbox, sort-label and unread state back")
+    @MainActor
+    func undoRestoresPerMessageState() async throws {
+        let mixed = Self.at("mixed", 300, [["INBOX", "UNREAD"], ["INBOX", "L_note"]])
+        let plain = Self.at("plain", 200, [["INBOX"]])
+        let api = ControlledRemovalAPI([mixed, plain])
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        model.reconcileSelection()
+        await model.move([Self.key("mixed"), Self.key("plain")], to: "Messages").value
+        #expect(hub.conversationKeys.isEmpty)
+
+        let notice = try #require(model.removalNotice)
+        #expect(notice.count == 2)
+        await (try #require(notice.undo())).value
+        #expect(notice.isUndone)
+
+        let restored = Dictionary(uniqueKeysWithValues: api.page.conversations.flatMap(\.messages).map { ($0.id, $0.labelIDs) })
+        #expect(restored == ["mixed-0": ["INBOX", "UNREAD"], "mixed-1": ["INBOX", "L_note"], "plain-0": ["INBOX"]])
+        #expect(Set(hub.conversationKeys.map(\.threadID)) == ["mixed", "plain"])
+    }
+}
