@@ -1,6 +1,6 @@
 # F03: Move to label shortcut (v)
 
-- **Status:** DRAFT
+- **Status:** APPROVED
 - **Version:** v0.5
 - **Owner:** Adam Morris
 - **Branch:** feature/F03-move-to-label (from `dev`, which includes F02)
@@ -130,3 +130,4 @@ Manual steps (`-PostieSelectionRegression`; all four labels pinned in Settings, 
 - 2026-12-09 v0.3: Undo restores UNREAD; a mixed selection moves the movable threads.
 - 2026-12-09 v0.4: after critique round 2. Adam: "received only" means sent messages are never moved out of Sent; late replies are not moved; no preference on post-move selection (usual next row); label rules apply to any sort label, not only Notes. Resolved with the critique's split: add to received messages only, remove INBOX and sort labels from all non-draft messages, never touch SENT or DRAFT. Per-thread `modifyMessages`, per-message undo receipt, harness conformance, `.popover`.
 - 2026-12-09 v0.5: after critique round 3. Adam: moving from Sent changes only the user's sent messages and leaves the rest of the thread alone (deleting only sent messages is a future item); a failed second call is left for the next sync; selection stays as it is when no moved thread leaves the list. Added: `canMove` skips local drafts and threads with nothing to change, shared `moved(...)` helper, `archiving` shim, harness details, search-scope rule.
+- 2026-12-09 v0.5 APPROVED by Adam. Critique round 3 was READY WITH CAVEATS; the caveats are in v0.5; further critique waived.

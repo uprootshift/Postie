@@ -4,7 +4,7 @@
 - Feature: F03
 - Phase: none
 - Branch: feature/F03-move-to-label
-- Next step: /critique-spec F03
+- Next step: /plan-phases F03
 - Blockers: none
 
 ## Features
@@ -12,7 +12,7 @@
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
-| F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SPEC | feature/F03-move-to-label | |
+| F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | APPROVED | feature/F03-move-to-label | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -44,6 +44,7 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F03 spec v0.5 APPROVED by Adam.
 - 2026-12-09: F03 critique round 3 (READY WITH CAVEATS) answered; spec v0.5.
 - 2026-12-09: F03 critique round 2 (NOT READY) answered; spec v0.4.
 - 2026-12-09: F03 critique round 1 (NOT READY) answered; spec v0.2; rebased onto dev. Next: /critique-spec F03 round 2.
