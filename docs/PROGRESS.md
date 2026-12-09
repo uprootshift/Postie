@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F03
-- Phase: 06
+- Phase: 06 (DONE, all phases complete)
 - Branch: feature/F03-move-to-label
-- Next step: /tdd
+- Next step: /ship-feature F03
 - Blockers: none
 
 ## Features
@@ -63,9 +63,10 @@ Spec: docs/features/F03-move-to-label/spec.md
 | 03 | move-pipeline | DONE | 2c40a87..276a666 |
 | 04 | popover-and-v-key | DONE | 19f9138..7dc11fc |
 | 05 | multi-select-and-failures | DONE | 0716152..cfbc795 |
-| 06 | undo-and-polish | TODO | |
+| 06 | undo-and-polish | DONE | d44fb91..702ac6f |
 
 ## Log
+- 2026-12-09: F03 phase 06 DONE (move receipts, per-message Undo, banner; fixed undo target being freed after the banner); verifier PHASE COMPLETE; manual check confirmed by Adam. All phases done.
 - 2026-12-09: F03 phase 04 DONE (Move to popover, `v` key); verifier PHASE COMPLETE; manual checks 1-7 confirmed by Adam. CLAUDE.md commands now carry SWIFT_ENABLE_BATCH_MODE=NO (Xcode 27.2 compiler bug).
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
 - 2026-12-09: F03 phase 05 DONE (multi-select batch move, failure rollback with selection restore); verifier PHASE COMPLETE; gate red only on the two known baselines.

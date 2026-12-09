@@ -44,6 +44,13 @@ Sparkle updates. Fork of igorkulman/Postie. Sources ~11.5k lines in `Postie/`, 4
 - `MailHub.setPinnedLabels` is the only writer: cancels sync, purges unpinned folders' cached rows, falls back to Inbox if one was selected.
   `MailHub.availableLabels` / `loadAvailableLabels()` feed the picker in Settings > General (`LabelFolderSettings`); system labels are never offered.
 
+## Move to label (F03)
+- `v` in the focused list opens `MoveToLabelView` (popover). `MoveToLabelOptions` decides the rows; `MailHub.moveOptions` loads each account's label IDs first.
+- Pipeline mirrors archive/trash: `InboxModel.move` → `MailHub.move` → `GmailReaderStore.move` → `GmailMutating.modifyMessages` (`messages/batchModify`).
+  `GmailConversation.moveChanges` / `moved` hold the per-message rules (received vs sent, drafts untouched) and are the one source for the wire calls and the in-place update.
+- Undo: `MailRemovalReceipt.kind` is `archive`, `trash` or `move(to:)`. A move receipt keeps `priorLabels` (INBOX, UNREAD, sort labels) per modified message;
+  `restoreRemoval` sends one `modifyMessages` per distinct prior state and never untrashes. Banner icon `folder.fill`, Undo name "Move".
+
 ## Persistence and external APIs
 - SQLite cache (GRDB 7.11.1 pinned); Keychain via `KeychainAccountVault`; Outbox and draft recovery files in Application Support.
 - Gmail, People v1, Calendar v3 (`calendars/primary/events`, optional scope). OAuth installed-app + PKCE, no secret,
