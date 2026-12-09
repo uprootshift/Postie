@@ -44,6 +44,7 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: F03 critique round 1 (NOT READY) answered; spec v0.2; rebased onto dev. Next: /critique-spec F03 round 2.
 - 2026-12-08: F03 spec v0.1 drafted.
 - 2026-12-08: F02 shipped locally (no upstream PR). Feature gate green bar baseline failure; verifier PHASE COMPLETE; manual checks confirmed by Adam.
 - 2026-12-08: F02 phase 07 done. Settings > General label folder picker (pin, unpin, move up/down via `hub.setPinnedLabels`), ARCHITECTURE updated, icons confirmed. Verifier PHASE COMPLETE.
