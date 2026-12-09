@@ -21,6 +21,7 @@ subscriptions, AI features, or workspace bloat.
 - Previous/next conversation navigation from the toolbar or keyboard
 - Independent text sizing: 13–26 pt for the message list in Settings > General,
   and HTML/plain-text message-body zoom in View > Text Size
+- Optional light message list, messages and composer in a dark system (Settings)
 - Compose, reply, reply all, and forward in a rich-text editor (bold, italic,
   underline, lists, links), with attachments and your Gmail signature
 - Drafts save automatically while writing, with visible saving and retry status.
