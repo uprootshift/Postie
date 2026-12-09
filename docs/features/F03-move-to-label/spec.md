@@ -1,6 +1,6 @@
 # F03: Move to label shortcut (v)
 
-- **Status:** APPROVED
+- **Status:** SHIPPED
 - **Version:** v0.5
 - **Owner:** Adam Morris
 - **Branch:** feature/F03-move-to-label (from `dev`, which includes F02)
@@ -131,3 +131,23 @@ Manual steps (`-PostieSelectionRegression`; all four labels pinned in Settings, 
 - 2026-12-09 v0.4: after critique round 2. Adam: "received only" means sent messages are never moved out of Sent; late replies are not moved; no preference on post-move selection (usual next row); label rules apply to any sort label, not only Notes. Resolved with the critique's split: add to received messages only, remove INBOX and sort labels from all non-draft messages, never touch SENT or DRAFT. Per-thread `modifyMessages`, per-message undo receipt, harness conformance, `.popover`.
 - 2026-12-09 v0.5: after critique round 3. Adam: moving from Sent changes only the user's sent messages and leaves the rest of the thread alone (deleting only sent messages is a future item); a failed second call is left for the next sync; selection stays as it is when no moved thread leaves the list. Added: `canMove` skips local drafts and threads with nothing to change, shared `moved(...)` helper, `archiving` shim, harness details, search-scope rule.
 - 2026-12-09 v0.5 APPROVED by Adam. Critique round 3 was READY WITH CAVEATS; the caveats are in v0.5; further critique waived.
+
+## Shipped
+2026-12-09, local fork only (no upstream PR).
+
+**What changed for the user:** with the message list focused, `v` opens a "Move to" popover (Inbox `i`, Messages `m`, Services `s`, Community `c`, Notes `n`). Choosing a row files the selected conversations there and marks them read. Rows that are unpinned, missing from an account, or the open folder are hidden. Works for multi-selection across accounts, in Sent (touches only sent messages) and on search results. Failures roll back, and ⌘Z (banner "Conversation moved to Y") restores each message's Inbox, sort-label and unread state.
+
+| AC | Verified by |
+|---|---|
+| AC1 | `MoveToLabelTests/optionsListed`, `keyHandling`; manual |
+| AC2 | `moveToSortLabelRules`, `moveToSortLabelLeavesInbox` |
+| AC3 | `moveToInboxRemovesEverySortLabel`, `moveToInboxLeavesLabelFolder` |
+| AC4 | `unavailableAndOwnFolderOmitted`, `unloadableAccount` |
+| AC5 | `escapeAndUnlistedLetters`, `canMoveRules`, `canMoveSearchResults`, `canMoveLocalDraft`; manual (search field) |
+| AC6 | `moveFromSentTouchesOnlySent`, `moveFromSentStaysInSent` |
+| AC6b | `staysInFolderAndSearch` |
+| AC7 | `multiAccountSomeUnmovable`, `multiSelectLeavesFolder` (single-Undo-excludes-unmovable clause not asserted directly) |
+| AC8 | `failureRollsBack`, `secondCallFailureIsLeftForSync` |
+| AC9 | `undoRestoresPerMessageState`, `undoStrings`, `undoOutlivesBanner` |
+
+**Manual checks:** spec steps 1-8 confirmed by Adam in the `-PostieSelectionRegression` harness (2026-12-09). Verifier: FEATURE COMPLETE. Gate red only on the two known baselines (`mimeStructure`, `insertedNotification`).
