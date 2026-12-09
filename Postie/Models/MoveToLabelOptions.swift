@@ -12,8 +12,21 @@ nonisolated enum MoveToLabelOptions {
         let letter: String
     }
 
+    /// `searchScope` is nil outside a search. The open folder's own row is hidden unless the search covers all mail.
+    /// An account whose labels could not be loaded (nil) offers no sort labels.
     static func rows(openFolder: Mailbox, searchScope: SearchScope?, pinned: [String],
                      accountLabels: [[String: String]?]) -> [Row] {
-        [Row(title: "Inbox", letter: "i")] + sortLabels.map { Row(title: $0.name, letter: $0.letter) }
+        guard !accountLabels.isEmpty else { return [] }
+        let hidesOwnFolder = searchScope != .allMail
+        var rows: [Row] = []
+        if !(hidesOwnFolder && openFolder == .inbox) { rows.append(Row(title: "Inbox", letter: "i")) }
+        for (name, letter) in sortLabels {
+            let isPinned = pinned.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+            let inEveryAccount = accountLabels.allSatisfy { $0?[name.lowercased()] != nil }
+            var isOpenFolder = false
+            if hidesOwnFolder, case .label(let open) = openFolder { isOpenFolder = open.caseInsensitiveCompare(name) == .orderedSame }
+            if isPinned, inEveryAccount, !isOpenFolder { rows.append(Row(title: name, letter: letter)) }
+        }
+        return rows
     }
 }

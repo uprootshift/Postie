@@ -84,4 +84,39 @@ struct MoveToLabelOptionsTests {
         #expect(Self.titles(rows) == ["Inbox", "Messages", "Services", "Community", "Notes"])
         #expect(rows.map(\.letter) == ["i", "m", "s", "c", "n"])
     }
+
+    @Test("An unpinned label, a label one account lacks, and the open folder are left out")
+    func unavailableAndOwnFolderOmitted() {
+        var lacking = Self.allLabels
+        lacking["services"] = nil
+        let rows = MoveToLabelOptions.rows(openFolder: .label("Community"), searchScope: nil,
+                                           pinned: ["Messages", "Services", "Community"],
+                                           accountLabels: [Self.allLabels, lacking])
+        #expect(Self.titles(rows) == ["Inbox", "Messages"])
+        #expect(rows.map(\.letter) == ["i", "m"])
+    }
+
+    @Test("The open folder's row is hidden in Inbox and kept for an all-mail search")
+    func inboxHiddenInInbox() {
+        let rows = MoveToLabelOptions.rows(openFolder: .inbox, searchScope: nil, pinned: Self.allPinned, accountLabels: [Self.allLabels])
+        #expect(Self.titles(rows) == ["Messages", "Services", "Community", "Notes"])
+        let inFolderSearch = MoveToLabelOptions.rows(openFolder: .inbox, searchScope: .folder, pinned: Self.allPinned, accountLabels: [Self.allLabels])
+        #expect(Self.titles(inFolderSearch) == ["Messages", "Services", "Community", "Notes"])
+    }
+
+    @Test("An account whose labels could not be loaded offers no sort labels")
+    func unloadableAccount() {
+        let rows = MoveToLabelOptions.rows(openFolder: .sent, searchScope: nil, pinned: Self.allPinned, accountLabels: [Self.allLabels, nil])
+        #expect(Self.titles(rows) == ["Inbox"])
+    }
+
+    @Test("A search over all mail shows every row, including the open folder's")
+    func allMailSearchShowsEveryRow() {
+        for folder in [Mailbox.inbox, .label("Notes")] {
+            let rows = MoveToLabelOptions.rows(openFolder: folder, searchScope: .allMail, pinned: Self.allPinned, accountLabels: [Self.allLabels])
+            #expect(Self.titles(rows) == ["Inbox", "Messages", "Services", "Community", "Notes"])
+        }
+        let limited = MoveToLabelOptions.rows(openFolder: .label("Notes"), searchScope: .folder, pinned: Self.allPinned, accountLabels: [Self.allLabels])
+        #expect(Self.titles(limited) == ["Inbox", "Messages", "Services", "Community"])
+    }
 }
