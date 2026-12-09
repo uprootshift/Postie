@@ -1,6 +1,6 @@
 # F03 Phase 01: Per-message move rules and the batchModify call
 
-- **Status:** TODO
+- **Status:** DONE
 - **Spec:** docs/features/F03-move-to-label/spec.md (v0.5)
 - **Covers:** F03-AC2a, F03-AC3a, F03-AC6a
 
@@ -23,11 +23,11 @@ Pin down, as pure logic plus one new Gmail call, exactly which labels change on 
 - Changing `setLabel`, `archive` or `trash`.
 
 ## Acceptance criteria
-- [ ] **F03-AC2a** GIVEN a thread with a read and an unread received message, a sent reply carrying SENT and a sort label, and a draft WHEN moved to a different sort label Y THEN received messages get add Y and lose INBOX, the other sort labels and UNREAD, the sent reply loses INBOX and every sort label but keeps SENT, the draft is unchanged → `MoveToLabelTests/moveToSortLabelRules`
-- [ ] **F03-AC3a** GIVEN a thread carrying any combination of the four sort labels (parameterised, including all four) with a sent reply carrying some WHEN moved to Inbox THEN received messages gain INBOX and lose all four, the sent reply loses all four and keeps SENT, drafts unchanged → `MoveToLabelTests/moveToInboxRemovesEverySortLabel`
-- [ ] **F03-AC6a** GIVEN a thread with two sent messages and one unread received message, `fromSent: true` WHEN moved to a sort label THEN only the two sent messages get the label and lose INBOX and the other sort labels; the received message keeps INBOX and UNREAD → `MoveToLabelTests/moveFromSentTouchesOnlySent`
-- [ ] **F03-AC2a** (API) GIVEN `modifyMessages(ids:add:remove:)` WHEN called THEN one POST to `messages/batchModify` carries `ids`, `addLabelIds`, `removeLabelIds` (empty lists omitted or empty, matching Gmail) → `GmailLabelAPITests/batchModifyRequest`
-- [ ] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
+- [x] **F03-AC2a** GIVEN a thread with a read and an unread received message, a sent reply carrying SENT and a sort label, and a draft WHEN moved to a different sort label Y THEN received messages get add Y and lose INBOX, the other sort labels and UNREAD, the sent reply loses INBOX and every sort label but keeps SENT, the draft is unchanged → `MoveToLabelTests/moveToSortLabelRules`
+- [x] **F03-AC3a** GIVEN a thread carrying any combination of the four sort labels (parameterised, including all four) with a sent reply carrying some WHEN moved to Inbox THEN received messages gain INBOX and lose all four, the sent reply loses all four and keeps SENT, drafts unchanged → `MoveToLabelTests/moveToInboxRemovesEverySortLabel`
+- [x] **F03-AC6a** GIVEN a thread with two sent messages and one unread received message, `fromSent: true` WHEN moved to a sort label THEN only the two sent messages get the label and lose INBOX and the other sort labels; the received message keeps INBOX and UNREAD → `MoveToLabelTests/moveFromSentTouchesOnlySent`
+- [x] **F03-AC2a** (API) GIVEN `modifyMessages(ids:add:remove:)` WHEN called THEN one POST to `messages/batchModify` carries `ids`, `addLabelIds`, `removeLabelIds` (empty lists omitted or empty, matching Gmail) → `GmailLabelAPITests/batchModifyRequest`
+- [x] Phase gate green (Build + Test; Lint none). Only the two known baseline failures in CLAUDE.md may remain red.
 
 ## Files to create/modify
 - `Postie/Gmail/GmailModels.swift` — `moved(...)` extension on `GmailConversation` and the change list (exists: yes)
@@ -48,6 +48,10 @@ Pin down, as pure logic plus one new Gmail call, exactly which labels change on 
 
 ## Notes (written during the build)
 <!-- Discoveries, failed approaches, decisions. Read this before resuming. -->
+- API: `moveChanges(to:sortIDs:fromSent:)` returns `[GmailMessageChange]` (messageID, add, remove), effective changes only (labels already present or absent are dropped; unchanged messages omitted). `modifyMessages(ids:add:remove:)` takes `[String]` lists and sends all three keys.
+- Target may be a sort label ID or "INBOX". Sent messages never gain INBOX outside Sent; from Sent, an Inbox target adds INBOX to sent messages (spec silent; no AC).
+- Test suites here need explicit `@MainActor` (default isolation is MainActor); without it the compiler gives bogus `nonisolated` errors in GmailTestSupport.swift.
+- `SelectionRegressionMail.modifyMessages` has no test.
 
 ## Done when
 All boxes checked, verifier reports PHASE COMPLETE, phase gate green, code committed.
