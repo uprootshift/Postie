@@ -676,6 +676,40 @@ final class MailHub {
         return session(for: key.accountID)?.reader.canTrash ?? false
     }
 
+    /// True when moving filters by the Sent rule: the open folder is Sent, or a search is limited to it.
+    private var movesFromSent: Bool { mailbox == .sent && (!isSearchActive || searchScope == .folder) }
+
+    /// Whether `v` can file this thread: not in Outbox, Drafts, Trash or Junk, not a local draft or a search result in
+    /// Trash or Spam, and with something to change (outside Sent a received message, in Sent a sent message).
+    func canMove(_ key: ConversationKey?) -> Bool {
+        guard let key, !pendingRemovals.contains(key), canModifyLabels(key), let conversation = conversation(for: key) else { return false }
+        if isSearchActive {
+            guard !conversation.labelIDs.contains("TRASH"), !conversation.labelIDs.contains("SPAM") else { return false }
+        } else if [.outbox, .drafts, .trash, .junk].contains(mailbox) {
+            return false
+        }
+        let fromSent = movesFromSent
+        return conversation.messages.contains { message in
+            guard !message.labelIDs.contains("DRAFT") else { return false }
+            return message.labelIDs.contains("SENT") == fromSent
+        }
+    }
+
+    /// The rows `v` offers for these threads, looked up in each involved account. Empty when none can be moved, no row
+    /// qualifies, or the folder or search changed while the labels were loading.
+    func moveOptions(for keys: [ConversationKey]) async -> [MoveToLabelOptions.Row] {
+        let movable = keys.filter { canMove($0) }
+        guard !movable.isEmpty else { return [] }
+        let (folder, scope, generation) = (mailbox, isSearchActive ? searchScope : nil, searchGeneration)
+        var accountLabels: [[String: String]?] = []
+        var seen: Set<String> = []
+        for key in movable where seen.insert(key.accountID).inserted {
+            accountLabels.append(await session(for: key.accountID)?.reader.labelIDs())
+        }
+        guard mailbox == folder, searchGeneration == generation else { return [] }
+        return MoveToLabelOptions.rows(openFolder: folder, searchScope: scope, pinned: pinnedLabels.names, accountLabels: accountLabels)
+    }
+
     /// Opens a conversation in its account and closes whatever another account had open.
     func select(_ key: ConversationKey?) async {
         let queued = mailbox == .outbox && !isSearchActive

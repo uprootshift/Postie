@@ -71,8 +71,102 @@ struct MoveToLabelTests {
     }
 }
 
-@Suite("Move to label options", .timeLimit(.minutes(1)))
-struct MoveToLabelOptionsTests {
+extension MoveToLabelTests {
+    static func thread(_ id: String, _ messageLabels: [Set<String>], subject: String = "Subject") -> GmailConversation {
+        GmailConversation(id: id, subject: subject, messages: messageLabels.enumerated().map { index, labels in
+            GmailMessage(id: "\(id)-\(index)", senderName: "Sender", senderEmail: "s@example.com", recipient: "me@example.com",
+                         cc: "", date: Date(timeIntervalSince1970: 100 + Double(index)), snippet: "", body: "", labelIDs: labels)
+        })
+    }
+
+    static func key(_ id: String, account: String = "a") -> ConversationKey { ConversationKey(accountID: account, threadID: id) }
+
+    @Test("v applies only to a movable thread in a folder that allows it")
+    @MainActor
+    func canMoveRules() async {
+        let sentOnly = Self.thread("sent-only", [["SENT"]])
+        let draftOnly = Self.thread("draft-only", [["DRAFT", "INBOX"]])
+        let received = Self.thread("received", [["INBOX"]])
+        let api = HubAPI([received, sentOnly, draftOnly, Self.thread("trashed", [["TRASH", "INBOX"]], subject: "match")],
+                         folders: [.trash: [received], .junk: [received], .drafts: [received], .outbox: [received],
+                                   .sent: [sentOnly, received, draftOnly], .archive: [received]])
+        let hub = await MailHubTests().makeHub(["a": api])
+
+        #expect(hub.canMove(nil) == false)
+        #expect(hub.canMove(Self.key("received")))
+        #expect(hub.canMove(Self.key("sent-only")) == false)   // nothing received in Inbox
+        #expect(hub.canMove(Self.key("draft-only")) == false)  // drafts are never modified
+
+        for folder in [Mailbox.trash, .junk, .drafts, .outbox] {
+            hub.changeMailbox(folder)
+            await hub.refresh()
+            #expect(hub.canMove(Self.key("received")) == false, "\(folder.title)")
+        }
+
+        hub.changeMailbox(.archive)
+        await hub.refresh()
+        #expect(hub.canMove(Self.key("received")))
+
+        hub.changeMailbox(.sent)
+        await hub.refresh()
+        #expect(hub.canMove(Self.key("sent-only")))            // sent message exists
+        #expect(hub.canMove(Self.key("received")) == false)    // no sent message
+        #expect(hub.canMove(Self.key("draft-only")) == false)
+    }
+
+    @Test("Search results carrying TRASH or SPAM cannot be moved; others can")
+    @MainActor
+    func canMoveSearchResults() async {
+        let api = HubAPI([Self.thread("ok", [["INBOX"]], subject: "match"),
+                          Self.thread("trashed", [["TRASH"]], subject: "match"),
+                          Self.thread("spam", [["SPAM"]], subject: "match")])
+        let hub = await MailHubTests().makeHub(["a": api])
+        hub.setSearch("match", scope: .allMail)
+        await hub.performSearch()
+        #expect(hub.canMove(Self.key("ok")))
+        #expect(hub.canMove(Self.key("trashed")) == false)
+        #expect(hub.canMove(Self.key("spam")) == false)
+    }
+
+    @Test("Rows come from each selected thread's own account, and only the movable threads count")
+    @MainActor
+    func hubRowsPerAccount() async {
+        let a = HubAPI([Self.thread("a1", [["INBOX"]])],
+                       labelMap: ["messages": "A_msg", "services": "A_svc", "community": "A_com", "notes": "A_note"])
+        let b = HubAPI([Self.thread("b1", [["INBOX"]]), Self.thread("b2", [["SENT"]])],
+                       labelMap: ["messages": "B_msg", "community": "B_com", "notes": "B_note"])
+        let hub = await MailHubTests().makeHub(["a": a, "b": b])
+        let all = ["Messages", "Services", "Community", "Notes"]
+
+        #expect(await hub.moveOptions(for: [Self.key("a1"), Self.key("b1", account: "b")]).map(\.title) == ["Messages", "Community", "Notes"])
+        #expect(await hub.moveOptions(for: [Self.key("a1")]).map(\.title) == all)
+        // b2 has nothing to move from Inbox, so it does not restrict the rows.
+        #expect(await hub.moveOptions(for: [Self.key("a1"), Self.key("b2", account: "b")]).map(\.title) == all)
+        #expect(await hub.moveOptions(for: [Self.key("b2", account: "b")]).isEmpty)
+        #expect(await hub.moveOptions(for: []).isEmpty)
+    }
+
+    @Test("Inbox is offered outside Inbox, and an account with no sort labels offers only Inbox")
+    @MainActor
+    func hubRowsInboxFromArchive() async {
+        let hub = await MailHubTests().makeHub(["a": HubAPI([], folders: [.archive: [Self.thread("t", [["INBOX"]])]], labelMap: [:])])
+        hub.changeMailbox(.archive)
+        await hub.refresh()
+        #expect(await hub.moveOptions(for: [Self.key("t")]).map(\.title) == ["Inbox"])
+    }
+
+    @Test("A local draft cannot be moved")
+    @MainActor
+    func canMoveLocalDraft() async throws {
+        let hub = await MailHubTests().makeHub(["a": HubAPI([])])
+        try await hub.saveLocalDraft(ComposeDraft(id: "d1", recipient: "x@example.com", subject: "Hi", body: "Text", accountID: "a"))
+        hub.changeMailbox(.drafts)
+        await hub.refresh()
+        #expect(hub.canMove(Self.key("local-draft:d1")) == false)
+    }
+}
+
+extension MoveToLabelTests {
     static let allLabels: [String: String] = ["messages": "L_msg", "services": "L_svc", "community": "L_com", "notes": "L_note"]
     static let allPinned = ["Messages", "Services", "Community", "Notes"]
 

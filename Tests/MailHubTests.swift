@@ -3,8 +3,12 @@ import Testing
 @testable import Postie
 
 /// A Gmail account that serves fixed mail and records what is done to it.
-actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading {
+actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading, GmailLabelListing {
     private(set) var mail: [GmailConversation]
+    /// Threads served for a system folder other than Inbox; none unless a test asks.
+    private let folders: [Mailbox: [GmailConversation]]
+    /// Lowercased label name to ID. By default every label folder the API serves resolves.
+    private let labelMap: [String: String]?
     /// Threads served for a label folder, by label name; none unless a test asks.
     private let labelled: [String: [GmailConversation]]
     private(set) var archived: [String] = []
@@ -15,12 +19,25 @@ actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading
     private var calendarResult: Result<GoogleCalendarStatus?, GmailError> = .success(nil)
     private(set) var calendarQueries: [String] = []
 
-    init(_ mail: [GmailConversation], labelled: [String: [GmailConversation]] = [:]) {
+    init(_ mail: [GmailConversation], labelled: [String: [GmailConversation]] = [:],
+         folders: [Mailbox: [GmailConversation]] = [:], labelMap: [String: String]? = nil) {
         self.mail = mail
         self.labelled = labelled
+        self.folders = folders
+        self.labelMap = labelMap
+    }
+
+    func userLabels() async throws -> [GmailLabel] {
+        let map = labelMap ?? Dictionary(uniqueKeysWithValues: labelled.keys.map { ($0.lowercased(), "L_" + $0) })
+        return map.map { GmailLabel(id: $0.value, name: $0.key, type: "user") }
+    }
+
+    func labelIDs() async throws -> [String: String] {
+        try await Dictionary(userLabels().map { ($0.name, $0.id) }, uniquingKeysWith: { first, _ in first })
     }
 
     func mailbox(_ mailbox: Mailbox, pageToken: String?) async throws -> GmailPage {
+        if let served = folders[mailbox] { return GmailPage(conversations: served, nextPageToken: nil) }
         if case .label(let name) = mailbox { return GmailPage(conversations: labelled[name] ?? [], nextPageToken: nil) }
         return GmailPage(conversations: mailbox == .inbox ? mail : [], nextPageToken: nil)
     }

@@ -111,6 +111,12 @@ final class GmailReaderStore {
         catch { return [] }
     }
 
+    /// Lowercased label name to this account's label ID, or nil if the account cannot list labels or the request fails.
+    func labelIDs() async -> [String: String]? {
+        guard let lister = api as? any GmailLabelListing else { return nil }
+        return try? await lister.labelIDs()
+    }
+
     func reset() {
         synchronizer?.cancel()
         resetMailbox()
