@@ -1,17 +1,17 @@
 # Progress
 
 ## Now
-- Feature: none
-- Phase: none
-- Branch: dev
-- Next step: /feature-spec "<next idea>"
+- Feature: F01
+- Phase: 02 (light-toolbar; Adam kept the toolbar dark, so skip or confirm), then 03, 04, 05 (light-composer, new)
+- Branch: feature/F01-light-message-panels
+- Next step: /tdd F01 phase 05 (or the next TODO phase)
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
-| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | SHIPPED | feature/F01-light-message-panels | |
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | BUILDING | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 | F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SHIPPED | feature/F03-move-to-label | local only (no PR) |
 | F04 | account-colors: per-account color bar in the message list, color pill on the header's Account line, Color picker in Settings | SHIPPED | feature/F04-account-colors | local only (no PR) |
@@ -40,6 +40,7 @@ Spec: docs/features/F01-light-message-panels/spec.md
 | 02 | light-toolbar | TODO | |
 | 03 | body-and-overlays | TODO | |
 | 04 | live-toggle-and-polish | TODO | |
+| 05 | light-composer | TODO | |
 
 ## F02 — gmail-label-folders
 Spec: docs/features/F02-gmail-label-folders/spec.md
@@ -78,6 +79,7 @@ Spec: docs/features/F04-account-colors/spec.md
 | 05 | polish-and-checks | DONE | 9b79573 |
 
 ## Log
+- 2026-12-09: F01 reopened: spec v0.4 adds AC9 (composer window light), phase 05 added. Adam asked for it.
 - 2026-12-09: F04 SHIPPED locally (no PR); verifier COMPLETE; merged to dev.
 - 2026-12-09: F04 phase 05 (polish-and-checks) DONE, verifier PHASE COMPLETE; manual steps 1-6 confirmed by Adam; ARCHITECTURE.md updated. Next: /ship-feature F04.
 - 2026-12-09: F04 phase 04 (list-bar) DONE, verifier PHASE COMPLETE; manual checks confirmed by Adam; white outline on selected row dropped (bar covers the highlight pill), bar widened to 8 pt and flush with the pane edge. Spec updated.
