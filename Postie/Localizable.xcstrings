@@ -43,6 +43,9 @@
     "%lld conversations moved to Trash" : {
 
     },
+    "%lld conversations moved to %@" : {
+
+    },
     "%lld conversations selected" : {
 
     },
@@ -264,6 +267,9 @@
 
     },
     "Conversation archived" : {
+
+    },
+    "Conversation moved to %@" : {
 
     },
     "Conversation moved to Trash" : {
@@ -505,6 +511,9 @@
 
     },
     "Messages you’re writing are saved here." : {
+
+    },
+    "Move" : {
 
     },
     "Move %@ Down" : {

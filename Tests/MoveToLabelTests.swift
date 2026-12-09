@@ -460,3 +460,19 @@ extension MoveToLabelTests {
         #expect(Set(hub.conversationKeys.map(\.threadID)) == ["mixed", "plain"])
     }
 }
+
+extension MoveToLabelTests {
+    @Test("The banner and Undo name for a move")
+    @MainActor
+    func undoStrings() async throws {
+        let hub = await MailHubTests().makeHub(["a": ControlledRemovalAPI([])])
+        func operation(_ count: Int) -> MailRemovalUndo {
+            MailRemovalUndo(receipts: (0..<count).map {
+                MailRemovalReceipt(key: Self.key("t\($0)"), kind: .move(to: "Services"), labels: ["INBOX"])
+            }, hub: hub)
+        }
+        #expect(operation(1).confirmation == "Conversation moved to Services")
+        #expect(operation(2).confirmation == "2 conversations moved to Services")
+        #expect(operation(2).actionName == "Move")
+    }
+}
