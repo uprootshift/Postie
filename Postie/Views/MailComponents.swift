@@ -20,6 +20,9 @@ struct MailThreadRow: View {
     var textSize = ConversationListTextSize.defaultSize
     /// Account context for VoiceOver, without an extra visible line in the row.
     var accountEmail: String?
+    /// Color of the account's bar at the leading edge; nil with one account.
+    var accountColor: Color?
+    private static let accountBarWidth: CGFloat = 4
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // .increased while the row sits on the accent-colored selection background.
     @Environment(\.backgroundProminence) private var prominence
@@ -93,6 +96,20 @@ struct MailThreadRow: View {
                 }
             }
             .padding(.vertical, 6)
+            .padding(.leading, accountColor == nil ? 0 : Self.accountBarWidth + 4)
+            .background(alignment: .leading) {
+                if let accountColor {
+                    Rectangle()
+                        .fill(accountColor)
+                        .frame(width: Self.accountBarWidth)
+                        .overlay {
+                            if prominence == .increased {
+                                Rectangle().strokeBorder(Color.white, lineWidth: 1)
+                            }
+                        }
+                        .accessibilityHidden(true)
+                }
+            }
             // Keep the subject and preview when List measures a row with a compact height proposal.
             .fixedSize(horizontal: false, vertical: true)
             .background(NativeListRowSizing())

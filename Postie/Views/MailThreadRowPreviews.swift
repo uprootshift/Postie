@@ -53,6 +53,12 @@ private struct IncomingNotificationPreview: View {
         .frame(width: 330)
 }
 
+#Preview("Row with account bar") {
+    MailThreadRow(thread: notificationPreview, accountColor: AccountColor.palette[3].color)
+        .padding(.horizontal, 16)
+        .frame(width: 330)
+}
+
 #Preview("Message list · 26 pt · Narrow dark") {
     IncomingNotificationPreview(selectNotification: true, textSize: 26)
         .frame(width: 280, height: 650)
