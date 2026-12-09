@@ -259,6 +259,10 @@ extension MoveToLabelTests {
         #expect(hub.conversationKeys.map(\.threadID) == ["t", "o"])
         let accepted = await hub.move(Self.key("t"), to: "Inbox")
         #expect(accepted)
+        let calls = await api.modifyCalls
+        try #require(calls.count == 2)
+        #expect(calls[0].ids == ["t-0"] && calls[0].add == ["INBOX"] && calls[0].remove == ["L_note", "L_svc"])
+        #expect(calls[1].ids == ["t-1"] && calls[1].add.isEmpty && calls[1].remove == ["L_note"])
         #expect(hub.conversationKeys.map(\.threadID) == ["o"])
     }
 
@@ -266,9 +270,7 @@ extension MoveToLabelTests {
     @MainActor
     func moveFromSentStaysInSent() async throws {
         let thread = Self.at("t", 300, [["SENT", "INBOX"], ["INBOX", "UNREAD"], ["SENT"]])
-        let api = ControlledRemovalAPI([])
         let sentAPI = HubAPI([], folders: [.sent: [thread]], labelMap: Self.allLabels)
-        _ = api
         let hub = await MailHubTests().makeHub(["a": sentAPI])
         hub.changeMailbox(.sent)
         await hub.refresh()
