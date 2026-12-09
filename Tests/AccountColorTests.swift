@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 import Testing
 @testable import Postie
 
@@ -34,5 +35,23 @@ struct AccountColorTests {
             let ratio = (lighter + 0.05) / (darker + 0.05)
             #expect(ratio >= 4.5, "contrast \(ratio) for \(color)")
         }
+    }
+
+    @Test("Hex round-trips, malformed input is rejected, and picked colors are clamped to sRGB")
+    func hexRoundTripAndClamp() {
+        for color in AccountColor.palette {
+            #expect(AccountColor(hex: color.hex) == color)
+        }
+        #expect(AccountColor.palette[0].hex == "#E5484D")
+        #expect(AccountColor(hex: "#2f80ed")?.hex == "#2F80ED")
+        for bad in ["", "E5484D", "#E5484", "#E5484DD", "#GG0000", "red", " #E5484D"] {
+            #expect(AccountColor(hex: bad) == nil, "\(bad)")
+        }
+        // Components outside 0...1 (wide-gamut picks) clamp instead of overflowing.
+        let wide = AccountColor(Color(.displayP3, red: 1, green: 0, blue: 0))
+        for component in [wide.red, wide.green, wide.blue] { #expect((0...1).contains(component)) }
+        #expect(wide.hex.count == 7)
+        let converted = AccountColor(Color(.sRGB, red: 0.5, green: 0.25, blue: 1))
+        #expect(converted.hex == "#8040FF")
     }
 }
