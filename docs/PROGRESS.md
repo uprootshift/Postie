@@ -1,10 +1,10 @@
 # Progress
 
 ## Now
-- Feature: none
+- Feature: F03
 - Phase: none
-- Branch: none (F03 spec is on feature/F03-move-to-label)
-- Next step: /critique-spec F03 (switch to feature/F03-move-to-label first)
+- Branch: feature/F03-move-to-label
+- Next step: /critique-spec F03
 - Blockers: none
 
 ## Features
@@ -12,6 +12,7 @@
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
+| F03 | move-to-label: `v` popup moves selected threads to Inbox or Messages/Services/Community/Notes (depends on F02) | SPEC | feature/F03-move-to-label | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
 <!-- Phase statuses: TODO → IN-PROGRESS → DONE | BLOCKED (reason) -->
@@ -43,6 +44,7 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-08: F03 spec v0.1 drafted.
 - 2026-12-08: F02 shipped locally (no upstream PR). Feature gate green bar baseline failure; verifier PHASE COMPLETE; manual checks confirmed by Adam.
 - 2026-12-08: F02 phase 07 done. Settings > General label folder picker (pin, unpin, move up/down via `hub.setPinnedLabels`), ARCHITECTURE updated, icons confirmed. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 06 done. `PinnedLabels` pin/unpin/move; `MailHub.setPinnedLabels` (cancel, purge, Inbox fallback, write), `availableLabels` + `loadAvailableLabels()`; `GmailCacheSession.purge(mailbox:)`. Verifier PHASE COMPLETE.
