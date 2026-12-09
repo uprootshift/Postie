@@ -64,7 +64,8 @@ struct ConversationListView: View {
                                       accountEmail: hub.hasMultipleAccounts ? hub.email(for: item.key.accountID) : nil,
                                       accountColor: hub.color(for: item.key.accountID)?.color)
                             .tag(item.key)
-                            .listRowInsets(EdgeInsets(top: 0, leading: 8, bottom: 0, trailing: 8))
+                            .listRowInsets(EdgeInsets(top: 0, leading: hub.color(for: item.key.accountID) == nil ? MailThreadRow.listLeadingInset : 0,
+                                                      bottom: 0, trailing: 8))
                             .listRowSeparator(.hidden)
                             .swipeActions(edge: .leading) {
                                 if hub.canModifyLabels(item.key), !model.isRemoving(item.key) {

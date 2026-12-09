@@ -22,7 +22,9 @@ struct MailThreadRow: View {
     var accountEmail: String?
     /// Color of the account's bar at the leading edge; nil with one account.
     var accountColor: Color?
-    private static let accountBarWidth: CGFloat = 4
+    private static let accountBarWidth: CGFloat = 8
+    /// The list's leading row inset, which the bar cancels so it meets the pane edge.
+    static let listLeadingInset: CGFloat = 8
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     // .increased while the row sits on the accent-colored selection background.
     @Environment(\.backgroundProminence) private var prominence
@@ -96,7 +98,7 @@ struct MailThreadRow: View {
                 }
             }
             .padding(.vertical, 6)
-            .padding(.leading, accountColor == nil ? 0 : Self.accountBarWidth + 4)
+            .padding(.leading, accountColor == nil ? 0 : Self.listLeadingInset + Self.accountBarWidth + 4)
             .background(alignment: .leading) {
                 if let accountColor {
                     Rectangle()
