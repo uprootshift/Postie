@@ -104,11 +104,6 @@ struct MailThreadRow: View {
                     Rectangle()
                         .fill(accountColor)
                         .frame(width: Self.accountBarWidth)
-                        .overlay {
-                            if prominence == .increased {
-                                Rectangle().strokeBorder(Color.white, lineWidth: 1)
-                            }
-                        }
                         .accessibilityHidden(true)
                 }
             }
