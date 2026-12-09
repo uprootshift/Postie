@@ -303,18 +303,30 @@ final class InboxModel {
     @discardableResult
     func move(_ keys: Set<ConversationKey>, to target: String) -> Task<Void, Never> {
         let ordered = conversationKeys.filter { keys.contains($0) && hub.canMove($0) }
+        // A multi-selection has no single row to advance from: after the last moved row, in the order at action time.
+        let wasMultiple = !multipleSelection.isEmpty && !multipleSelection.isDisjoint(with: ordered)
+        let visible = conversationKeys
+        let neighbors = ordered.last.flatMap { visible.firstIndex(of: $0) }
+            .map { Array(visible.dropFirst($0 + 1)) + visible.prefix($0).reversed() } ?? []
+        var anyLeft = false
         let operations = ordered.compactMap { key -> Task<Void, Never>? in
             guard let token = selection.beginRemoval(of: key, visibleIDs: conversationKeys) else { return nil }
             return Task {
                 // Only a thread that leaves the open folder moves the selection; one that stays leaves it alone.
                 let onRemoved = { [self] in
+                    anyLeft = true
                     if selection.finishRemoval(token, removed: true, visibleIDs: conversationKeys), composer == nil { listFocusRequest += 1 }
                 }
                 await hub.move(key, to: target, onRemoved: onRemoved)
                 selection.finishRemoval(token, removed: false, visibleIDs: conversationKeys)
             }
         }
-        return Task { for operation in operations { await operation.value } }
+        return Task {
+            for operation in operations { await operation.value }
+            if wasMultiple, anyLeft, !multipleSelection.isEmpty {
+                select(neighbors.first { conversationKeys.contains($0) })
+            }
+        }
     }
 
     func markRead(_ keys: Set<ConversationKey>, unread: Bool) {

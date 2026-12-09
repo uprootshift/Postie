@@ -312,6 +312,55 @@ extension MoveToLabelTests {
 }
 
 extension MoveToLabelTests {
+    @Test("Several threads moved out of the Inbox leave it and selection follows the next row")
+    @MainActor
+    func multiSelectLeavesFolder() async throws {
+        let threads = [Self.at("t1", 400, [["INBOX"]]), Self.at("t2", 300, [["INBOX"]]),
+                       Self.at("t3", 200, [["INBOX"]]), Self.at("t4", 100, [["INBOX"]])]
+        let api = ControlledRemovalAPI(threads)
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        model.reconcileSelection()
+        model.updateFromList([Self.key("t2"), Self.key("t3")])
+        #expect(model.selectedIDs == [Self.key("t2"), Self.key("t3")])
+        await model.move(model.selectedIDs, to: "Messages").value
+
+        #expect(api.modifyCalls.count == 2)
+        #expect(hub.conversationKeys.map(\.threadID) == ["t1", "t4"])
+        #expect(model.selectedID?.threadID == "t4")
+    }
+
+    @Test("Each movable thread is modified in its own account; an unmovable search hit is left alone")
+    @MainActor
+    func multiAccountSomeUnmovable() async throws {
+        let a = HubAPI([Self.at("a1", 400, [["INBOX"]]), Self.at("a2", 300, [["INBOX"]]), Self.at("trashed", 200, [["TRASH"]])],
+                       labelMap: ["messages": "A_msg", "services": "A_svc", "community": "A_com", "notes": "A_note"])
+        let b = HubAPI([Self.at("b1", 350, [["INBOX"]])],
+                       labelMap: ["messages": "B_msg", "services": "B_svc", "community": "B_com", "notes": "B_note"])
+        let hub = await MailHubTests().makeHub(["a": a, "b": b])
+        let model = InboxModel(hub: hub)
+        hub.setSearch("Subject", scope: .allMail)
+        await hub.performSearch()
+        let keys = [Self.key("a1"), Self.key("a2"), Self.key("b1", account: "b"), Self.key("trashed")]
+        #expect(Set(hub.conversationKeys) == Set(keys))
+        model.updateFromList(Set(keys))
+        await model.move(model.selectedIDs, to: "Messages").value
+
+        let aCalls = await a.modifyCalls
+        let bCalls = await b.modifyCalls
+        #expect(aCalls.map(\.ids).sorted { $0[0] < $1[0] } == [["a1-0"], ["a2-0"]])
+        #expect(aCalls.allSatisfy { $0.add == ["A_msg"] })
+        #expect(bCalls.map(\.ids) == [["b1-0"]])
+        #expect(bCalls.allSatisfy { $0.add == ["B_msg"] })
+        #expect(Set(hub.conversationKeys) == Set(keys))
+        #expect(hub.conversation(for: Self.key("a1"))?.labelIDs == ["A_msg"])
+        #expect(hub.conversation(for: Self.key("b1", account: "b"))?.labelIDs == ["B_msg"])
+        #expect(hub.conversation(for: Self.key("trashed"))?.labelIDs == ["TRASH"])
+        #expect(model.selectedIDs == Set(keys))
+    }
+}
+
+extension MoveToLabelTests {
     static let popoverRows = ["Inbox", "Messages", "Services", "Community", "Notes"].map {
         MoveToLabelOptions.Row(title: $0, letter: String($0.lowercased().first!))
     }
