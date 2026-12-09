@@ -52,6 +52,8 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating {
         started.yield()
     }
     @MainActor
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {}
+    @MainActor
     func untrash(threadID: String) async throws {
         if holdsUntrash {
             await withCheckedContinuation { untrashRequest = $0; started.yield() }

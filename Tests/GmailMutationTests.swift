@@ -30,6 +30,11 @@ private final class MutatingStubAPI: GmailReading, GmailMutating {
         try record("\(on ? "add" : "remove") \(label) \(threadID)")
     }
 
+    @MainActor
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {
+        try record("modify \(ids.joined(separator: ",")) +\(add.joined(separator: ",")) -\(remove.joined(separator: ","))")
+    }
+
     private func record(_ call: String) throws {
         if let failure { throw failure }
         calls.append(call)

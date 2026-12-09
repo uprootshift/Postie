@@ -34,6 +34,8 @@ nonisolated protocol GmailMutating: Sendable {
     func trash(threadID: String) async throws
     func untrash(threadID: String) async throws
     func setLabel(_ label: String, on: Bool, threadID: String) async throws
+    /// Adds and removes labels on individual messages with one request.
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws
 }
 
 nonisolated struct GmailHTTPResponse: Sendable {
@@ -351,6 +353,10 @@ actor GmailAPI: GmailSyncReading, GmailSearching, GmailLabelListing, GmailMutati
 
     func setLabel(_ label: String, on: Bool, threadID: String) async throws {
         try await post(path: try threadPath(threadID) + "/modify", body: [on ? "addLabelIds" : "removeLabelIds": [label]], retryTransportErrors: true)
+    }
+
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {
+        try await post(path: "messages/batchModify", body: ["ids": ids, "addLabelIds": add, "removeLabelIds": remove], retryTransportErrors: true)
     }
 
     func send(_ message: OutgoingMessage) async throws {

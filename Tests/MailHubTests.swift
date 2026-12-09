@@ -37,6 +37,7 @@ actor HubAPI: GmailSearching, GmailMutating, GmailSending, GoogleCalendarReading
     func trash(threadID: String) async throws { trashed.append(threadID); mail.removeAll { $0.id == threadID } }
     func untrash(threadID: String) async throws {}
     func setLabel(_ label: String, on: Bool, threadID: String) async throws {}
+    func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {}
     func setCalendarResult(_ result: Result<GoogleCalendarStatus?, GmailError>) { calendarResult = result }
     func calendarStatus(for invitation: CalendarInvitation) async throws -> GoogleCalendarStatus? {
         calendarQueries.append(invitation.uid)

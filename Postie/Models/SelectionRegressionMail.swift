@@ -122,6 +122,19 @@ final class SelectionRegressionMail: GmailSyncReading, GmailMutating, GmailSearc
         record(threadID)
     }
 
+    @MainActor func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {
+        for (id, thread) in mail where thread.messages.contains(where: { ids.contains($0.id) }) {
+            mail[id] = GmailConversation(id: thread.id, subject: thread.subject, messages: thread.messages.map { message in
+                guard ids.contains(message.id) else { return message }
+                var message = message
+                message.labelIDs.subtract(remove)
+                message.labelIDs.formUnion(add)
+                return message
+            })
+            record(id)
+        }
+    }
+
     private func checkRemoval() throws {
         if rejectNextRemoval {
             rejectNextRemoval = false

@@ -65,6 +65,23 @@ struct GmailLabelAPITests {
         #expect(paths.filter { $0.hasSuffix("/threads") }.count == 1)
     }
 
+    @Test("modifyMessages makes one batchModify POST with the IDs and label lists")
+    func batchModifyRequest() async throws {
+        let transport = FixtureTransport()
+        let api = GmailAPI(transport: transport) { "fixture-token" }
+        try await api.modifyMessages(ids: ["m1", "m2"], add: ["Label_7"], remove: ["INBOX", "UNREAD"])
+        let requests = await transport.requests
+        #expect(requests.count == 1)
+        let request = try #require(requests.first)
+        #expect(request.httpMethod == "POST")
+        #expect(request.url?.path.hasSuffix("/messages/batchModify") == true)
+        let body = try #require(request.httpBody)
+        let json = try #require(try JSONSerialization.jsonObject(with: body) as? [String: [String]])
+        #expect(json["ids"] == ["m1", "m2"])
+        #expect(json["addLabelIds"] == ["Label_7"])
+        #expect(Set(json["removeLabelIds"] ?? []) == ["INBOX", "UNREAD"])
+    }
+
     private static func items(_ request: URLRequest) -> [String: String] {
         let items = URLComponents(url: request.url!, resolvingAgainstBaseURL: false)?.queryItems ?? []
         return Dictionary(items.map { ($0.name, $0.value ?? "") }, uniquingKeysWith: { first, _ in first })
