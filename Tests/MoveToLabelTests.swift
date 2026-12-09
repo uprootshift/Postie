@@ -361,6 +361,50 @@ extension MoveToLabelTests {
 }
 
 extension MoveToLabelTests {
+    @Test("A rejected move brings the thread back with its selection, shows the error and registers no undo")
+    @MainActor
+    func failureRollsBack() async throws {
+        let api = ControlledRemovalAPI([Self.at("first", 300, [["INBOX"]]), Self.at("second", 200, [["INBOX"]])])
+        api.rejectsModify = true
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        model.reconcileSelection()
+        await model.openSelection()
+        #expect(model.selectedID?.threadID == "first")
+        await model.move([Self.key("first")], to: "Messages").value
+
+        #expect(api.modifyCalls.count == 1)
+        #expect(hub.conversationKeys.map(\.threadID) == ["first", "second"])
+        #expect(model.selectedID?.threadID == "first")
+        #expect(!hub.notices.isEmpty)
+        #expect(model.removalNotice == nil)
+        #expect(hub.conversation(for: Self.key("first"))?.labelIDs == ["INBOX"])
+    }
+}
+
+extension MoveToLabelTests {
+    @Test("If the first call is accepted and the second rejected, the thread returns and the first call is left for sync")
+    @MainActor
+    func secondCallFailureIsLeftForSync() async throws {
+        let first = Self.at("first", 300, [["INBOX", "UNREAD"], ["SENT", "L_svc"]])
+        let api = ControlledRemovalAPI([first, Self.at("second", 200, [["INBOX"]])])
+        api.rejectsModifyCall = 2
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        model.reconcileSelection()
+        await model.openSelection()
+        await model.move([Self.key("first")], to: "Messages").value
+
+        try #require(api.modifyCalls.count == 2)   // the first call is not reverted by a compensating call
+        #expect(api.modifyCalls[0].ids == ["first-0"] && api.modifyCalls[1].ids == ["first-1"])
+        #expect(hub.conversationKeys.map(\.threadID) == ["first", "second"])
+        #expect(model.selectedID?.threadID == "first")
+        #expect(!hub.notices.isEmpty)
+        #expect(model.removalNotice == nil)
+    }
+}
+
+extension MoveToLabelTests {
     static let popoverRows = ["Inbox", "Messages", "Services", "Community", "Notes"].map {
         MoveToLabelOptions.Row(title: $0, letter: String($0.lowercased().first!))
     }

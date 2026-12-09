@@ -308,22 +308,34 @@ final class InboxModel {
         let visible = conversationKeys
         let neighbors = ordered.last.flatMap { visible.firstIndex(of: $0) }
             .map { Array(visible.dropFirst($0 + 1)) + visible.prefix($0).reversed() } ?? []
-        var anyLeft = false
+        var anyMoved = false
         let operations = ordered.compactMap { key -> Task<Void, Never>? in
             guard let token = selection.beginRemoval(of: key, visibleIDs: conversationKeys) else { return nil }
+            let (mailbox, query, scope) = (hub.mailbox, hub.searchQuery, hub.searchScope)
             return Task {
+                var removalRevision: Int?
+                var left = false
                 // Only a thread that leaves the open folder moves the selection; one that stays leaves it alone.
                 let onRemoved = { [self] in
-                    anyLeft = true
-                    if selection.finishRemoval(token, removed: true, visibleIDs: conversationKeys), composer == nil { listFocusRequest += 1 }
+                    left = true
+                    if selection.finishRemoval(token, removed: true, visibleIDs: conversationKeys) {
+                        removalRevision = selection.revision
+                        if composer == nil { listFocusRequest += 1 }
+                    }
                 }
-                await hub.move(key, to: target, onRemoved: onRemoved)
+                let accepted = await hub.move(key, to: target, onRemoved: onRemoved)
+                if accepted, left { anyMoved = true }
                 selection.finishRemoval(token, removed: false, visibleIDs: conversationKeys)
+                // Restore only if nothing else changed the selection since this move advanced it.
+                if !accepted, removalRevision == selection.revision,
+                   hub.mailbox == mailbox, hub.searchQuery == query, hub.searchScope == scope, hub.list[key] != nil {
+                    selection.select(key)
+                }
             }
         }
         return Task {
             for operation in operations { await operation.value }
-            if wasMultiple, anyLeft, !multipleSelection.isEmpty {
+            if wasMultiple, anyMoved, !multipleSelection.isEmpty {
                 select(neighbors.first { conversationKeys.contains($0) })
             }
         }

@@ -11,6 +11,8 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating, GmailLabelListi
     /// Lowercased label name to ID, as the account would report it.
     var labelMap: [String: String] = MoveToLabelTests.allLabels
     var rejectsModify = false
+    /// Reject just this `modifyMessages` call (1-based, counting every call), letting earlier ones through.
+    var rejectsModifyCall: Int?
     /// Threads a move changed; the served folder keeps them only while they still belong in it.
     private var touched: Set<String> = []
     private(set) var modifyCalls: [(ids: [String], add: [String], remove: [String])] = []
@@ -63,7 +65,7 @@ final class ControlledRemovalAPI: GmailSearching, GmailMutating, GmailLabelListi
     @MainActor
     func modifyMessages(ids: [String], add: [String], remove: [String]) async throws {
         modifyCalls.append((ids, add, remove))
-        if rejectsModify { throw GmailError.http(403) }
+        if rejectsModify || rejectsModifyCall == modifyCalls.count { throw GmailError.http(403) }
         page = GmailPage(conversations: page.conversations.map { $0.applying(ids: ids, add: add, remove: remove) }, nextPageToken: nil)
         touched.formUnion(page.conversations.filter { $0.messages.contains { ids.contains($0.id) } }.map(\.id))
     }
