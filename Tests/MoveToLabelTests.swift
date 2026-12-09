@@ -476,3 +476,24 @@ extension MoveToLabelTests {
         #expect(operation(2).actionName == "Move")
     }
 }
+
+extension MoveToLabelTests {
+    @Test("An undo stays alive after its banner is dismissed, since UndoManager does not retain its target")
+    @MainActor
+    func undoOutlivesBanner() async throws {
+        let api = ControlledRemovalAPI([Self.at("t", 300, [["INBOX", "UNREAD"]])])
+        let hub = await MailHubTests().makeHub(["a": api])
+        let model = InboxModel(hub: hub)
+        let undoManager = UndoManager()
+        model.undoManager = undoManager
+        model.reconcileSelection()
+        await model.move([Self.key("t")], to: "Messages").value
+
+        weak var operation = model.removalNotice
+        #expect(operation != nil)
+        model.dismissRemovalNotice()
+        #expect(operation != nil)
+        #expect(undoManager.canUndo)
+        #expect(undoManager.undoActionName == "Move")
+    }
+}

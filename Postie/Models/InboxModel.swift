@@ -22,6 +22,8 @@ final class InboxModel {
     private var multipleSelection: Set<ConversationKey> = []
     private(set) var removalNotice: MailRemovalUndo?
     @ObservationIgnored weak var undoManager: UndoManager?
+    /// UndoManager holds its target unretained, so a registered operation must outlive its banner.
+    @ObservationIgnored private var registeredUndos: [MailRemovalUndo] = []
 
     private(set) var isReaderActive = false
     @ObservationIgnored private var readerActivityRevision = 0
@@ -280,6 +282,8 @@ final class InboxModel {
         guard !receipts.isEmpty else { return }
         let operation = MailRemovalUndo(receipts: receipts, hub: hub)
         removalNotice = operation
+        registeredUndos.removeAll { $0.isUndone }
+        registeredUndos.append(operation)
         operation.register(with: undoManager)
     }
 
