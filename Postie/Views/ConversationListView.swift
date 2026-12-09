@@ -6,6 +6,10 @@ struct ConversationListView: View {
     @AppStorage(SettingsKey.conversationListTextSize) private var textSize = ConversationListTextSize.defaultSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var listIsFocused: FocusState<Bool>.Binding
+    var searchIsFocused = false
+    @State private var moveRows: [MoveToLabelOptions.Row] = []
+    @State private var movingKeys: Set<ConversationKey> = []
+    @State private var showsMovePopover = false
 
     private var hub: MailHub { model.hub }
 
@@ -19,6 +23,19 @@ struct ConversationListView: View {
     private var updateContext: UpdateContext {
         UpdateContext(mailbox: hub.mailbox, query: hub.searchQuery, scope: hub.searchScope,
                       accounts: hub.sessions.map(\.id))
+    }
+
+    /// Asks the hub what `v` can offer for the selection, and opens the popover only if that answer still fits.
+    private func openMovePopover() {
+        let keys = model.selectedIDs
+        guard !keys.isEmpty else { return }
+        Task {
+            let rows = await hub.moveOptions(for: Array(keys))
+            guard !rows.isEmpty, model.selectedIDs == keys else { return }
+            moveRows = rows
+            movingKeys = keys
+            showsMovePopover = true
+        }
     }
 
     private var listSelection: Binding<Set<ConversationKey>> {
@@ -85,6 +102,21 @@ struct ConversationListView: View {
                 .transaction { transaction in
                     transaction.animation = nil
                     transaction.disablesAnimations = true
+                }
+                .onKeyPress("v", phases: .down) { press in
+                    guard press.modifiers.isEmpty, !searchIsFocused, model.composer == nil else { return .ignored }
+                    openMovePopover()
+                    return .handled
+                }
+                .popover(isPresented: $showsMovePopover, arrowEdge: .trailing) {
+                    MoveToLabelView(rows: moveRows) { row in
+                        showsMovePopover = false
+                        model.move(movingKeys, to: row.title)
+                        listIsFocused.wrappedValue = true
+                    } close: {
+                        showsMovePopover = false
+                        listIsFocused.wrappedValue = true
+                    }
                 }
                 .onDeleteCommand {
                     let keys = model.selectedIDs

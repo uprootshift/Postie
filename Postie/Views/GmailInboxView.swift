@@ -52,7 +52,7 @@ struct GmailInboxView: View {
                 .scrollContentBackground(lightMessagePanels ? .hidden : .automatic)
                 .background(lightMessagePanels ? Color(nsColor: .windowBackgroundColor) : Color.clear)
         } content: {
-            ConversationListView(model: model, listIsFocused: $listIsFocused)
+            ConversationListView(model: model, listIsFocused: $listIsFocused, searchIsFocused: searchIsFocused)
                 .navigationSplitViewColumnWidth(min: 280, ideal: 330, max: 440)
                 .overlay(alignment: .bottom) {
                     MailStatusTray(removal: model.removalNotice,

@@ -5,7 +5,7 @@ import Observation
 /// A deterministic, entirely local Gmail account. Uses real SQLite/history sync, never real credentials.
 @MainActor
 @Observable
-final class SelectionRegressionMail: GmailSyncReading, GmailMutating, GmailSearching {
+final class SelectionRegressionMail: GmailSyncReading, GmailMutating, GmailSearching, GmailLabelListing {
     static let accountID = "selection-regression"
     private var mail: [String: GmailConversation]
     private var version = 100
@@ -97,6 +97,14 @@ final class SelectionRegressionMail: GmailSyncReading, GmailMutating, GmailSearc
         // This fixture only needs literal search, not Gmail's operator grammar.
         let conversations = source.filter { $0.matches(query) }.sorted { $0.latestDate > $1.latestDate }
         return GmailPage(conversations: conversations, nextPageToken: nil)
+    }
+
+    @MainActor func userLabels() async throws -> [GmailLabel] {
+        MoveToLabelOptions.sortLabels.map { GmailLabel(id: "label-" + $0.name.lowercased(), name: $0.name, type: "user") }
+    }
+
+    @MainActor func labelIDs() async throws -> [String: String] {
+        Dictionary(uniqueKeysWithValues: try await userLabels().map { ($0.name.lowercased(), $0.id) })
     }
 
     @MainActor func unreadInboxCount() async throws -> Int { 0 }
