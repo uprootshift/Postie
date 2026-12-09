@@ -2,7 +2,7 @@
 
 ## Now
 - Feature: F04
-- Phase: 03
+- Phase: 04
 - Branch: feature/F04-account-colors
 - Next step: /tdd
 - Blockers: none
@@ -73,11 +73,12 @@ Spec: docs/features/F04-account-colors/spec.md
 |---|---|---|---|
 | 01 | color-model-and-store | DONE | efc6b20..29a6e86 |
 | 02 | settings-circle-and-color-panel | DONE | 098aadc..e89601d |
-| 03 | hub-color-and-header-pill | TODO | |
+| 03 | hub-color-and-header-pill | DONE | d68f1dd..8041fcd |
 | 04 | list-bar | TODO | |
 | 05 | polish-and-checks | TODO | |
 
 ## Log
+- 2026-12-09: F04 phase 03 (hub-color-and-header-pill) DONE, verifier PHASE COMPLETE; manual checks 1-3 confirmed by Adam.
 - 2026-12-09: F04 phase 02 (settings-circle-and-color-panel) DONE, verifier PHASE COMPLETE; manual checks 1-4 confirmed by Adam.
 - 2026-12-09: F04 phase 01 (color-model-and-store) DONE, verifier PHASE COMPLETE.
 - 2026-12-09: F04 decomposed into 5 phases (plan(F04): phases).
