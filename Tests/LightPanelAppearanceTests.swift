@@ -76,4 +76,34 @@ struct LightPanelAppearanceTests {
             #expect(isDark(panels.sidebar))
         }
     }
+
+    /// Hosts a stand-in for the composer in a dark window with `ComposerAppearance` applied.
+    private func composerWindow(isOn: Bool) async -> (NSWindow, NSView) {
+        let host = NSHostingView(rootView: Text("Composer").modifier(ComposerAppearance(isOn: isOn)))
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 400, height: 300),
+                              styleMask: [.titled], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.contentView = host
+        window.orderFront(nil)
+        for _ in 0..<20 {
+            host.layoutSubtreeIfNeeded()
+            await Task.yield()
+        }
+        return (window, host)
+    }
+
+    @Test("With the setting on the composer window is light in a dark system")
+    func composerIsLight() async {
+        let (window, host) = await composerWindow(isOn: true)
+        defer { window.close() }
+        #expect(!isDark(host))
+    }
+
+    @Test("With the setting off the composer window follows the dark system")
+    func composerFollowsSystemWhenOff() async {
+        let (window, host) = await composerWindow(isOn: false)
+        defer { window.close() }
+        #expect(isDark(host))
+    }
 }

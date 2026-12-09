@@ -40,6 +40,7 @@ private enum LaunchMode {
 struct PostieApp: App {
     @State private var hub: MailHub
     @State private var updater: UpdaterModel
+    @AppStorage(SettingsKey.lightMessagePanels) private var lightMessagePanels = false
     private let launchMode = LaunchMode.current
 
     init() {
@@ -64,6 +65,7 @@ struct PostieApp: App {
             if let draft {
                 ComposerView(draft: draft, drafts: hub.draftStorage, send: hub.send,
                              accounts: hub.sendingAccounts, suggestContacts: hub.contacts, signature: hub.signature)
+                    .modifier(ComposerAppearance(isOn: lightMessagePanels))
             }
         }
         .defaultSize(width: 720, height: 600)

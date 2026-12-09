@@ -56,3 +56,39 @@ private struct SplitItemAppearance: NSViewRepresentable {
         }
     }
 }
+
+/// Renders the whole composer window light when the "light message panels" setting is on.
+struct ComposerAppearance: ViewModifier {
+    let isOn: Bool
+
+    @Environment(\.colorScheme) private var systemScheme
+
+    func body(content: Content) -> some View {
+        content
+            .environment(\.colorScheme, isOn ? .light : systemScheme)
+            .background(WindowAppearance(appearance: isOn ? NSAppearance(named: .aqua) : nil))
+    }
+}
+
+/// Sets the appearance of the window this view is in (nil follows the system).
+private struct WindowAppearance: NSViewRepresentable {
+    let appearance: NSAppearance?
+
+    func makeNSView(context: Context) -> AnchorView { AnchorView() }
+
+    func updateNSView(_ view: AnchorView, context: Context) {
+        view.appearanceToApply = appearance
+        view.apply()
+    }
+
+    final class AnchorView: NSView {
+        var appearanceToApply: NSAppearance?
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            apply()
+        }
+
+        func apply() { window?.appearance = appearanceToApply }
+    }
+}
