@@ -2,9 +2,9 @@
 
 ## Now
 - Feature: F01
-- Phase: 03 next (02 light-toolbar: toolbar kept dark by Adam, confirm skip; 04 after 03)
+- Phase: 04 next (03 done; 02 light-toolbar removed, AC8 covered by phase 01)
 - Branch: feature/F01-light-message-panels
-- Next step: /tdd F01 phase 03
+- Next step: /tdd F01 phase 04
 - Blockers: none
 
 ## Features
@@ -37,8 +37,7 @@ Spec: docs/features/F01-light-message-panels/spec.md
 | Phase | Title | Status | Commits |
 |---|---|---|---|
 | 01 | light-panels-spike | DONE | 5263320..2747374 |
-| 02 | light-toolbar | TODO | |
-| 03 | body-and-overlays | TODO | |
+| 03 | body-and-overlays | DONE | (see log) |
 | 04 | live-toggle-and-polish | TODO | |
 | 05 | light-composer | DONE | 3ac01b3..ae3241d |
 
@@ -79,6 +78,7 @@ Spec: docs/features/F04-account-colors/spec.md
 | 05 | polish-and-checks | DONE | 9b79573 |
 
 ## Log
+- 2026-12-09: F01 phase 03 (body-and-overlays) DONE; AC4 tests added (body already light, no production change); AC5 manual checks confirmed by Adam; verifier AC4 PASS. Phase 02 (light-toolbar) removed at Adam's request: toolbar stays dark, verified in phase 01.
 - 2026-12-09: F01 phase 05 (light-composer) DONE; verifier PHASE COMPLETE; manual checks confirmed by Adam (header needed preferredColorScheme).
 - 2026-12-09: F01 reopened: spec v0.4 adds AC9 (composer window light), phase 05 added. Adam asked for it.
 - 2026-12-09: F04 SHIPPED locally (no PR); verifier COMPLETE; merged to dev.
