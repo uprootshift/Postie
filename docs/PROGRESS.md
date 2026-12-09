@@ -3,14 +3,15 @@
 ## Now
 - Feature: none
 - Phase: none
-- Branch: none (F03 spec is on feature/F03-move-to-label)
-- Next step: /critique-spec F03 (switch to feature/F03-move-to-label first)
+- Branch: none (F01 is paused at phase 02 on feature/F01-light-message-panels; F03 spec is on feature/F03-move-to-label)
+- Next step: /plan-phases F03, or resume F01 with /tdd on its branch
 - Blockers: none
 
 ## Features
 
 | ID | Feature | Status | Branch | PR |
 |---|---|---|---|---|
+| F01 | light-message-panels: force message list and message panels to light mode (setting, default off) | BUILDING | feature/F01-light-message-panels | |
 | F02 | gmail-label-folders: Messages, Services, Community, Notes (pickable Gmail labels) as sidebar folders after Trash | SHIPPED | feature/F02-gmail-label-folders | |
 
 <!-- Feature statuses: IDEA → SPEC → APPROVED → PLANNED → BUILDING → SHIPPED → MERGED -->
@@ -28,6 +29,16 @@ Spec: docs/features/F01-ai-summary/spec.md
 | 02 | toolbar-action | IN-PROGRESS | |
 -->
 
+## F01 — light-message-panels
+Spec: docs/features/F01-light-message-panels/spec.md
+
+| Phase | Title | Status | Commits |
+|---|---|---|---|
+| 01 | light-panels-spike | DONE | 5263320..2747374 |
+| 02 | light-toolbar | TODO | |
+| 03 | body-and-overlays | TODO | |
+| 04 | live-toggle-and-polish | TODO | |
+
 ## F02 — gmail-label-folders
 Spec: docs/features/F02-gmail-label-folders/spec.md
 
@@ -43,6 +54,8 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 
 ## Log
 <!-- Newest first. One line per event: date, feature/phase, what happened. -->
+- 2026-12-09: Merged feature/F01-light-message-panels into dev (F01 phase 01 done; phases 02-04 still TODO). F02 was already in dev.
+- 2026-12-08: F01 phase 01 done. Setting, light list and detail via NSAppearance aqua; sidebar and toolbar stay dark (toolbar decision reversed by Adam). Verifier PHASE COMPLETE; manual check passed after fixes.
 - 2026-12-08: F02 shipped locally (no upstream PR). Feature gate green bar baseline failure; verifier PHASE COMPLETE; manual checks confirmed by Adam.
 - 2026-12-08: F02 phase 07 done. Settings > General label folder picker (pin, unpin, move up/down via `hub.setPinnedLabels`), ARCHITECTURE updated, icons confirmed. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 06 done. `PinnedLabels` pin/unpin/move; `MailHub.setPinnedLabels` (cancel, purge, Inbox fallback, write), `availableLabels` + `loadAvailableLabels()`; `GmailCacheSession.purge(mailbox:)`. Verifier PHASE COMPLETE.
@@ -52,3 +65,4 @@ Spec: docs/features/F02-gmail-label-folders/spec.md
 - 2026-12-08: F02 phase 01 done. `Mailbox.label(String)` with stable raw values, titles and icons; `Mailbox.system` replaces `allCases`. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 02 done. `GmailAPI` resolves label names to IDs (`GmailLabelListing`), lists and searches by `labelIds`, reloads once on a stale label. Verifier PHASE COMPLETE.
 - 2026-12-08: F02 phase 03 done. Sync carries the account label map; label folder membership and purge of vanished labels in `applySync`. Verifier PHASE COMPLETE.
+- 2026-12-08 F01: critique waived (round 2 READY WITH CAVEATS), spec APPROVED v0.3, decomposed into 4 phases
